@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import '../models/approval.dart';
 import '../models/chat_message.dart';
 import 'audio_delivery.dart';
 import 'image_delivery.dart';
@@ -22,6 +23,10 @@ class HermesException implements Exception {
 
 class SessionsUnsupported implements Exception {}
 
+/// Hermes no longer waits for this approval: it timed out, was answered
+/// elsewhere, or the reply ended.
+class ApprovalExpired implements Exception {}
+
 class AudioUnsupported implements Exception {
   AudioUnsupported([this.message = 'Hermes audio API is not available.']);
 
@@ -31,7 +36,15 @@ class AudioUnsupported implements Exception {
   String toString() => message;
 }
 
-enum HermesEventKind { delta, tool, completed, done, error, interrupted }
+enum HermesEventKind {
+  delta,
+  tool,
+  approval,
+  completed,
+  done,
+  error,
+  interrupted,
+}
 
 class HermesStreamEvent {
   const HermesStreamEvent({
@@ -42,6 +55,7 @@ class HermesStreamEvent {
     this.toolEmoji,
     this.toolCompleted = false,
     this.usage,
+    this.approval,
   });
 
   final HermesEventKind kind;
@@ -51,6 +65,9 @@ class HermesStreamEvent {
   final String? toolEmoji;
   final bool toolCompleted;
   final HermesUsage? usage;
+
+  /// Set on [HermesEventKind.approval].
+  final ApprovalRequest? approval;
 }
 
 class HermesHealth {
@@ -91,7 +108,8 @@ class HermesSession {
   factory HermesSession.fromJson(Map<String, dynamic> json) {
     final usage = HermesUsage.fromJson(json);
     return HermesSession(
-      id: usage.sessionId ??
+      id:
+          usage.sessionId ??
           (json['id'] ?? json['session_id'] ?? '').toString(),
       title: usage.title ?? json['title'] as String?,
       model: usage.model ?? json['model'] as String?,
@@ -104,14 +122,14 @@ class HermesSession {
   }
 
   HermesUsage get usage => HermesUsage(
-        sessionId: id,
-        title: title,
-        model: model,
-        inputTokens: inputTokens ?? 0,
-        outputTokens: outputTokens ?? 0,
-        messageCount: messageCount,
-        estimatedCostUsd: estimatedCostUsd,
-      );
+    sessionId: id,
+    title: title,
+    model: model,
+    inputTokens: inputTokens ?? 0,
+    outputTokens: outputTokens ?? 0,
+    messageCount: messageCount,
+    estimatedCostUsd: estimatedCostUsd,
+  );
 
   static HermesSession? fromPayload(dynamic payload) {
     if (payload is! Map<String, dynamic>) {
@@ -203,9 +221,9 @@ class HermesClient {
   }
 
   Future<HermesHealth> ping() async {
-    final response = await _http.get(uri('/health')).timeout(
-          const Duration(seconds: 12),
-        );
+    final response = await _http
+        .get(uri('/health'))
+        .timeout(const Duration(seconds: 12));
     if (response.statusCode != 200) {
       throw HermesException(
         'Hermes is not reachable (${response.statusCode}).',
@@ -342,9 +360,7 @@ class HermesClient {
   Future<HermesUsage?> fetchAnalyticsUsage({int days = 7}) async {
     try {
       final response = await _http.get(
-        uri('/api/analytics/usage').replace(
-          queryParameters: {'days': '$days'},
-        ),
+        uri('/api/analytics/usage').replace(queryParameters: {'days': '$days'}),
         headers: _headers,
       );
       if (response.statusCode != 200) {
@@ -474,10 +490,7 @@ class HermesClient {
     final key = sessionKey;
     // Omit `model`. Hermes 0.20 treats the virtual alias "hermes-agent" as a
     // real provider model id and the upstream returns HTTP 400.
-    request.body = jsonEncode({
-      'stream': true,
-      'messages': messages,
-    });
+    request.body = jsonEncode({'stream': true, 'messages': messages});
 
     final response = await _http.send(request);
     _rememberSession(response, key);
@@ -491,6 +504,35 @@ class HermesClient {
     }
 
     yield* _mapSse(response.stream, mapCompletionsSse);
+  }
+
+  /// Answers [request] with [choice]; the reply then carries on (or goes on
+  /// without the command). Throws [ApprovalExpired] when Hermes stopped
+  /// waiting for it.
+  Future<void> answerApproval(
+    ApprovalRequest request,
+    ApprovalChoice choice,
+  ) async {
+    final response = await _http
+        .post(
+          uri('/v1/runs/${Uri.encodeComponent(request.runId)}/approval'),
+          headers: _headers,
+          body: jsonEncode({
+            'choice': choice.name,
+            'request_id': ?request.requestId,
+          }),
+        )
+        .timeout(const Duration(seconds: 15));
+    _throwIfAuthFailed(response.statusCode, response.body);
+    if (response.statusCode == 404 || response.statusCode == 409) {
+      throw ApprovalExpired();
+    }
+    if (response.statusCode != 200) {
+      throw HermesException(
+        describeHttpError(response.statusCode, response.body),
+        statusCode: response.statusCode,
+      );
+    }
   }
 
   /// Keeps the session Hermes answered in, unless the chat changed while
@@ -612,10 +654,7 @@ class HermesClient {
     final response = await _http.post(
       uri('/v1/audio/speech'),
       headers: _headers,
-      body: jsonEncode({
-        'input': text,
-        'response_format': 'mp3',
-      }),
+      body: jsonEncode({'input': text, 'response_format': 'mp3'}),
     );
     if (response.statusCode == 404) {
       _audioApi = false;
@@ -631,7 +670,9 @@ class HermesClient {
     return response.bodyBytes;
   }
 
-  Future<({List<int> bytes, String extension})?> fetchImage(ImageRef ref) async {
+  Future<({List<int> bytes, String extension})?> fetchImage(
+    ImageRef ref,
+  ) async {
     lastAudioStatus = null;
     if (ref.dataUrl != null) {
       return imageBytesFromDataUrl(ref.dataUrl!);
@@ -660,7 +701,9 @@ class HermesClient {
     return null;
   }
 
-  Future<({List<int> bytes, String extension})?> fetchAudio(AudioRef ref) async {
+  Future<({List<int> bytes, String extension})?> fetchAudio(
+    AudioRef ref,
+  ) async {
     lastAudioStatus = null;
     if (ref.dataUrl != null) {
       return audioBytesFromDataUrl(ref.dataUrl!);
@@ -731,11 +774,16 @@ class HermesClient {
     required String fallbackExt,
   }) async {
     try {
-      final response = await _http.get(
-        url,
-        headers: authorize ? {'Authorization': 'Bearer $apiKey'} : const {},
-      ).timeout(const Duration(seconds: 20));
-      lastAudioStatus = _preferAudioStatus(lastAudioStatus, response.statusCode);
+      final response = await _http
+          .get(
+            url,
+            headers: authorize ? {'Authorization': 'Bearer $apiKey'} : const {},
+          )
+          .timeout(const Duration(seconds: 20));
+      lastAudioStatus = _preferAudioStatus(
+        lastAudioStatus,
+        response.statusCode,
+      );
       if (response.statusCode != 200) {
         return null;
       }
@@ -744,9 +792,8 @@ class HermesClient {
         return audioBytesFromJson(response.body, fallbackExt: fallbackExt);
       }
       final bytes = response.bodyBytes;
-      final looksSvg = fallbackExt == 'svg' ||
-          type.contains('svg') ||
-          _looksLikeSvg(bytes);
+      final looksSvg =
+          fallbackExt == 'svg' || type.contains('svg') || _looksLikeSvg(bytes);
       if ((type.contains('html') || type.contains('text/')) && !looksSvg) {
         return null;
       }
@@ -782,7 +829,10 @@ class HermesClient {
   }
 
   String _extensionOf(String path) {
-    final match = RegExp(r'\.([a-z0-9]+)$', caseSensitive: false).firstMatch(path);
+    final match = RegExp(
+      r'\.([a-z0-9]+)$',
+      caseSensitive: false,
+    ).firstMatch(path);
     return match?.group(1)?.toLowerCase() ?? 'mp3';
   }
 
@@ -811,10 +861,7 @@ List<Map<String, dynamic>> completionsTurn({
   return [
     {
       'role': 'user',
-      'content': completionContent(
-        text: message,
-        imagePaths: imagePaths,
-      ),
+      'content': completionContent(text: message, imagePaths: imagePaths),
     },
   ];
 }
@@ -844,6 +891,8 @@ HermesStreamEvent? mapSessionSse(SseEvent event) {
   }
 
   switch (event.event) {
+    case 'approval.request':
+      return mapApprovalRequest(payload);
     case 'assistant.delta':
       final delta = _contentFrom(payload['delta']);
       if (delta == null || delta.isEmpty) {
@@ -880,6 +929,16 @@ HermesStreamEvent? mapCompletionsSse(SseEvent event) {
   if (event.data.trim() == '[DONE]') {
     return const HermesStreamEvent(kind: HermesEventKind.done);
   }
+  if (event.event == 'approval.request') {
+    // Its `choices` are answers, not completion choices.
+    try {
+      final payload = jsonDecode(event.data);
+      if (payload is Map<String, dynamic>) {
+        return mapApprovalRequest(payload);
+      }
+    } catch (_) {}
+    return null;
+  }
   if (event.event == 'hermes.tool.progress' ||
       event.event == 'tool.started' ||
       event.event == 'tool.progress' ||
@@ -890,8 +949,8 @@ HermesStreamEvent? mapCompletionsSse(SseEvent event) {
       if (payload is Map<String, dynamic>) {
         return mapToolProgress(
           payload,
-          completed: event.event == 'tool.completed' ||
-              event.event == 'tool.failed',
+          completed:
+              event.event == 'tool.completed' || event.event == 'tool.failed',
         );
       }
     } catch (_) {}
@@ -911,7 +970,8 @@ HermesStreamEvent? mapCompletionsSse(SseEvent event) {
         if (toolEvent != null) {
           return toolEvent;
         }
-        final text = _contentFrom(delta['content']) ?? _contentFrom(delta['text']);
+        final text =
+            _contentFrom(delta['content']) ?? _contentFrom(delta['text']);
         if (text != null && text.isNotEmpty) {
           return HermesStreamEvent(
             kind: HermesEventKind.delta,
@@ -950,11 +1010,20 @@ HermesStreamEvent? mapCompletionsSse(SseEvent event) {
   return null;
 }
 
+HermesStreamEvent? mapApprovalRequest(Map<String, dynamic> payload) {
+  final request = ApprovalRequest.fromPayload(payload);
+  if (request == null) {
+    return null;
+  }
+  return HermesStreamEvent(kind: HermesEventKind.approval, approval: request);
+}
+
 HermesStreamEvent? mapToolProgress(
   Map<String, dynamic> payload, {
   bool completed = false,
 }) {
-  final name = payload['tool']?.toString() ??
+  final name =
+      payload['tool']?.toString() ??
       payload['tool_name']?.toString() ??
       payload['name']?.toString();
   final status = payload['status']?.toString().toLowerCase() ?? '';
@@ -965,7 +1034,8 @@ HermesStreamEvent? mapToolProgress(
   return HermesStreamEvent(
     kind: HermesEventKind.tool,
     toolName: name,
-    toolLabel: payload['label']?.toString() ??
+    toolLabel:
+        payload['label']?.toString() ??
         payload['preview']?.toString() ??
         payload['result']?.toString() ??
         payload['output']?.toString() ??

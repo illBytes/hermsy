@@ -215,8 +215,7 @@ class _ChatScreenState extends State<ChatScreen> {
             onOpenInbox: _openInbox,
           ),
           drawerEdgeDragWidth:
-              MediaQuery.systemGestureInsetsOf(context).left +
-                  _drawerEdgeReach,
+              MediaQuery.systemGestureInsetsOf(context).left + _drawerEdgeReach,
           drawerScrimColor: AppColors.scrim,
           onDrawerChanged: (open) {
             if (open) {
@@ -281,8 +280,7 @@ class _ChatScreenState extends State<ChatScreen> {
       listenable: _chat,
       builder: (context) {
         final items = _chat.messages;
-        double top() =>
-            _topHeight.value > 0 ? _topHeight.value : headerHeight;
+        double top() => _topHeight.value > 0 ? _topHeight.value : headerHeight;
         if (items.isEmpty) {
           return ListenableBuilder(
             listenable: _insets,
@@ -300,8 +298,7 @@ class _ChatScreenState extends State<ChatScreen> {
               host: hostOf(_chat.config.baseUrl),
               recent: _recentChats(),
               onOpenRecent: _openRecent,
-              onTalk: _chat.sending ||
-                      _chat.mood == AssistantMood.transcribing
+              onTalk: _chat.sending || _chat.mood == AssistantMood.transcribing
                   ? null
                   : _startVoice,
               onCommands: _openCommands,
@@ -311,7 +308,8 @@ class _ChatScreenState extends State<ChatScreen> {
           );
         }
         final indexById = <String, int>{
-          for (var i = 0; i < items.length; i++) items[i].id: items.length - 1 - i,
+          for (var i = 0; i < items.length; i++)
+            items[i].id: items.length - 1 - i,
         };
         return ListenableBuilder(
           listenable: _insets,
@@ -365,13 +363,14 @@ class _ChatScreenState extends State<ChatScreen> {
     final previous = position > 0 ? items[position - 1] : null;
     final newDay =
         previous == null || !isSameDay(previous.createdAt, message.createdAt);
-    final grouped = !newDay &&
+    final grouped =
+        !newDay &&
         previous.role == message.role &&
         message.createdAt.difference(previous.createdAt).abs() <= _groupWindow;
     final assistant = message.isAssistant;
     final busy = _chat.sending || _chat.loading;
-    final retry = (assistant || message.error) &&
-        canRetryMessage(message, busy: busy);
+    final retry =
+        (assistant || message.error) && canRetryMessage(message, busy: busy);
 
     return _Entrance(
       key: ValueKey<String>(message.id),
@@ -387,9 +386,11 @@ class _ChatScreenState extends State<ChatScreen> {
           MessageBubble(
             key: _keyFor(message.id),
             message: message,
-            playing: _chat.playingId == message.id ||
+            playing:
+                _chat.playingId == message.id ||
                 _chat.pendingSpeechId == message.id,
-            highlighted: _finding &&
+            highlighted:
+                _finding &&
                 _hits.isNotEmpty &&
                 _hits[_findIndex].messageId == message.id,
             showHeader: assistant && !grouped,
@@ -407,6 +408,7 @@ class _ChatScreenState extends State<ChatScreen> {
             onReport: assistant && canReportMessage(message)
                 ? () => _reportMessage(message)
                 : null,
+            onApprove: assistant ? _chat.answerApproval : null,
           ),
         ],
       ),
@@ -482,11 +484,11 @@ class _ChatScreenState extends State<ChatScreen> {
       showError: notice != null && notice.kind != ChatNoticeKind.voice,
     );
     final idle = mood == AssistantMood.idle || mood == AssistantMood.error;
-    final canTalk =
-        idle && _chat.connected && !_chat.loading && !_chat.sending;
+    final canTalk = idle && _chat.connected && !_chat.loading && !_chat.sending;
     // The orb only wears the error palette while the error is on screen;
     // offline it rests, dimmed.
-    final showsError = mood == AssistantMood.error &&
+    final showsError =
+        mood == AssistantMood.error &&
         _chat.connected &&
         notice != null &&
         notice.kind != ChatNoticeKind.voice;
@@ -497,7 +499,8 @@ class _ChatScreenState extends State<ChatScreen> {
           ? AssistantMood.idle
           : mood,
       connected: _chat.connected || _chat.loading,
-      orbEnabled: canTalk ||
+      orbEnabled:
+          canTalk ||
           mood == AssistantMood.listening ||
           mood == AssistantMood.speaking,
       orbLabel: switch (mood) {
@@ -770,11 +773,7 @@ class _ChatScreenState extends State<ChatScreen> {
         position.userScrollDirection != ScrollDirection.idle) {
       return;
     }
-    _scroll.animateTo(
-      0,
-      duration: AppMotion.quick,
-      curve: AppMotion.standard,
-    );
+    _scroll.animateTo(0, duration: AppMotion.quick, curve: AppMotion.standard);
   }
 
   void _onScroll() {
@@ -909,10 +908,9 @@ class _ChatScreenState extends State<ChatScreen> {
         _chat.mood == AssistantMood.transcribing) {
       return;
     }
-    PresenceScope.maybeOf(context)?.event(
-      PresenceEvent.listenStart,
-      origin: origin,
-    );
+    PresenceScope.maybeOf(
+      context,
+    )?.event(PresenceEvent.listenStart, origin: origin);
     _chat.startVoice();
   }
 
@@ -924,10 +922,9 @@ class _ChatScreenState extends State<ChatScreen> {
         // Stop first, so the glow already reads transcribing when the send
         // beat lands; the beat leaves from the orb.
         _chat.stopVoice();
-        PresenceScope.maybeOf(context)?.event(
-          PresenceEvent.listenSend,
-          origin: origin,
-        );
+        PresenceScope.maybeOf(
+          context,
+        )?.event(PresenceEvent.listenSend, origin: origin);
       case AssistantMood.speaking:
         _chat.stopSpeaking();
       default:
@@ -992,8 +989,7 @@ class _ChatScreenState extends State<ChatScreen> {
   /// Speak a reply, or stop it when it is the one already playing (or still
   /// being prepared).
   void _toggleSpeech(ChatMessage message) {
-    if (_chat.playingId == message.id ||
-        _chat.pendingSpeechId == message.id) {
+    if (_chat.playingId == message.id || _chat.pendingSpeechId == message.id) {
       _chat.stopSpeaking();
       return;
     }
@@ -1007,7 +1003,8 @@ class _ChatScreenState extends State<ChatScreen> {
     if (messenger == null) {
       return;
     }
-    final above = _composerHeight.value -
+    final above =
+        _composerHeight.value -
         MediaQuery.paddingOf(context).bottom +
         (_away.value ? _latestButtonClearance : 0) +
         AppSpace.x2;
@@ -1122,8 +1119,7 @@ class _ChatScreenState extends State<ChatScreen> {
         titleCustom: _chat.titleCustom,
       );
     }
-    final pinTarget =
-        summary != null && !summary.isRemoteOnly ? summary : null;
+    final pinTarget = summary != null && !summary.isRemoteOnly ? summary : null;
     final title = _title();
     final busy = _chat.sending || _chat.loading;
     _chat.haptics?.tap();
@@ -1134,22 +1130,23 @@ class _ChatScreenState extends State<ChatScreen> {
           title: count == 0
               ? 'New chat'
               : title == 'Hermsy'
-                  ? 'This chat'
-                  : title,
+              ? 'This chat'
+              : title,
           subtitle: [
             count == 0
                 ? 'No messages yet'
                 : count == 1
-                    ? '1 message'
-                    : '$count messages',
+                ? '1 message'
+                : '$count messages',
             _chat.agentLabel,
           ].join(' · '),
           pinned: pinTarget?.pinned ?? false,
           onRename: renameTarget == null
               ? null
               : () => _renameChat(renameTarget!),
-          onTogglePin:
-              pinTarget == null ? null : () => _chat.togglePin(pinTarget),
+          onTogglePin: pinTarget == null
+              ? null
+              : () => _chat.togglePin(pinTarget),
           onFind: count == 0 ? null : _toggleFind,
           onUsage: busy ? null : () => _runCommand('/usage'),
           onStatus: busy ? null : () => _runCommand('/status'),

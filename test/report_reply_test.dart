@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hermes_app/config/app_version.dart';
 import 'package:hermes_app/models/chat_message.dart';
 import 'package:hermes_app/services/message_actions.dart';
 import 'package:hermes_app/theme/app_theme.dart';
@@ -26,7 +27,7 @@ void main() {
     expect(body, contains('Reason: Offensive or hateful'));
     expect(body, contains('a chat reply, 2026-10-24 09:30'));
     expect(body, contains('Some reply text'));
-    expect(body, contains('Hermsy 1.0.0'));
+    expect(body, contains('Hermsy $appVersion'));
 
     final long = reportEmailUri(
       reason: 'Something else',

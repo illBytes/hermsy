@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import '../models/approval.dart';
 import '../services/relay_client.dart';
 import '../state/chat_controller.dart';
 import 'audio_route.dart';
@@ -82,6 +83,12 @@ class CallController extends ChangeNotifier {
 
   /// What Hermes is doing ("Searching the web…"), shown, never spoken.
   String? activity;
+
+  /// A command Hermes paused on for your OK: Frank asks out loud, you say
+  /// yes or no, or tap an answer on the call screen.
+  ApprovalRequest? approval;
+
+  bool get awaitingApproval => approval?.status == ApprovalStatus.waiting;
   bool muted = false;
   bool captions = true;
 
@@ -338,13 +345,18 @@ class CallController extends ChangeNotifier {
     _cancelFillers();
     _pendingSpeech = 0;
     unawaited(_player.stop());
-    if (chat.sending) {
+    // Talking over the approval question is the answer, not a new turn.
+    if (chat.sending && !awaitingApproval) {
       unawaited(chat.stopReply());
     }
     _settle();
   }
 
   Future<void> _userSaid(String text) async {
+    if (awaitingApproval) {
+      _answerBySpeech(text);
+      return;
+    }
     if (chat.sending) {
       // A new turn replaces the reply still coming in.
       _turn++;
@@ -384,7 +396,9 @@ class CallController extends ChangeNotifier {
       return;
     }
     final turn = _turn;
-    if (event.text case final delta?) {
+    if (event.approval case final request?) {
+      _askApproval(request, turn);
+    } else if (event.text case final delta?) {
       if (!_heardReply) {
         _heardReply = true;
         _cancelFillers();
@@ -419,6 +433,62 @@ class CallController extends ChangeNotifier {
         _say('Sorry, that did not work. Could you say it again?', turn);
       }
     }
+    _settle();
+  }
+
+  /// Hermes paused for your OK: what it said so far, then the question.
+  /// Frank then listens for yes or no (see [_answerBySpeech]).
+  void _askApproval(ApprovalRequest request, int turn) {
+    approval = request;
+    activity = null;
+    _cancelFillers();
+    // No "let me check" over the question.
+    _heardReply = true;
+    for (final sentence in _sentences.flush()) {
+      _say(sentence, turn);
+    }
+    _say(approvalQuestion(request), turn);
+  }
+
+  void _answerBySpeech(String text) {
+    final request = approval;
+    if (request == null) {
+      return;
+    }
+    heard = text;
+    final choice = spokenApproval(text);
+    if (choice == null) {
+      _spoken.clear();
+      _say(approvalAgain, _turn);
+      _settle();
+      return;
+    }
+    _spoken.clear();
+    _say(approvalSaid(choice), _turn);
+    unawaited(answerApproval(choice, tapped: false));
+  }
+
+  /// Answers the approval Frank asked about. A tap on the screen also cuts
+  /// the question short; a spoken answer has already been heard.
+  Future<void> answerApproval(
+    ApprovalChoice choice, {
+    bool tapped = true,
+  }) async {
+    final request = approval;
+    if (request == null || request.status != ApprovalStatus.waiting) {
+      return;
+    }
+    if (tapped) {
+      _tapped();
+      _turn++;
+      _pendingSpeech = 0;
+      unawaited(_player.stop());
+    }
+    final sent = chat.answerApproval(request, choice);
+    notifyListeners();
+    await sent;
+    // A failed send leaves it waiting: the screen says why, and yes or a
+    // tap tries again.
     _settle();
   }
 
@@ -516,7 +586,7 @@ class CallController extends ChangeNotifier {
     }
     final next = _player.busy || _pendingSpeech > 0
         ? CallPhase.speaking
-        : chat.sending
+        : chat.sending && !awaitingApproval
         ? CallPhase.thinking
         : CallPhase.listening;
     if (next == CallPhase.listening && _hangUpAfterReply && _replyDone) {

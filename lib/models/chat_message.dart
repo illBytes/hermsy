@@ -1,4 +1,5 @@
 import '../services/image_delivery.dart';
+import 'approval.dart';
 
 enum MessageRole { user, assistant, system, tool }
 
@@ -17,10 +18,10 @@ class ChatMessage {
     List<String>? remoteImages,
     List<String>? toolTrail,
     DateTime? createdAt,
-  })  : imagePaths = imagePaths ?? <String>[],
-        remoteImages = remoteImages ?? <String>[],
-        toolTrail = toolTrail ?? <String>[],
-        createdAt = createdAt ?? DateTime.now();
+  }) : imagePaths = imagePaths ?? <String>[],
+       remoteImages = remoteImages ?? <String>[],
+       toolTrail = toolTrail ?? <String>[],
+       createdAt = createdAt ?? DateTime.now();
 
   final String id;
   final MessageRole role;
@@ -39,6 +40,10 @@ class ChatMessage {
   final List<String> toolTrail;
   final DateTime createdAt;
 
+  /// Commands Hermes paused on for your OK while writing this reply. Not
+  /// saved: an answer is kept in [toolTrail] instead.
+  final List<ApprovalRequest> approvals = [];
+
   bool get isUser => role == MessageRole.user;
   bool get isAssistant => role == MessageRole.assistant;
   bool get isVisible =>
@@ -47,18 +52,18 @@ class ChatMessage {
   bool get hasImages => imagePaths.isNotEmpty || remoteImages.isNotEmpty;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'role': role.name,
-        'text': text,
-        'error': error,
-        'isVoice': isVoice,
-        'audioPath': audioPath,
-        'remoteAudio': remoteAudio,
-        'imagePaths': imagePaths,
-        'remoteImages': remoteImages,
-        if (toolTrail.isNotEmpty) 'toolTrail': toolTrail,
-        'createdAt': createdAt.toIso8601String(),
-      };
+    'id': id,
+    'role': role.name,
+    'text': text,
+    'error': error,
+    'isVoice': isVoice,
+    'audioPath': audioPath,
+    'remoteAudio': remoteAudio,
+    'imagePaths': imagePaths,
+    'remoteImages': remoteImages,
+    if (toolTrail.isNotEmpty) 'toolTrail': toolTrail,
+    'createdAt': createdAt.toIso8601String(),
+  };
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) {
     return ChatMessage(
@@ -72,7 +77,8 @@ class ChatMessage {
       imagePaths: _stringList(json['imagePaths']),
       remoteImages: _stringList(json['remoteImages']),
       toolTrail: _stringList(json['toolTrail']),
-      createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ??
+      createdAt:
+          DateTime.tryParse(json['createdAt'] as String? ?? '') ??
           DateTime.now(),
     );
   }

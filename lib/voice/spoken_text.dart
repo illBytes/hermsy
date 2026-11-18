@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import '../models/approval.dart';
+
 /// Turns a streamed reply into what Kokoro says: whole sentences, released
 /// as soon as each one ends, with Markdown, links and code taken out.
 class SentenceBuffer {
@@ -276,6 +278,55 @@ const callCheckIn = 'Are you still there?';
 
 /// Said when the check-in gets no answer, before hanging up.
 const callQuietGoodbye = "I'll hang up for now. Call me any time.";
+
+/// What Frank asks when Hermes pauses for your OK on a command. The command
+/// itself is shown on the call screen, not read out.
+String approvalQuestion(ApprovalRequest request) {
+  final why = request.description
+      .replaceAll(RegExp(r'\s*\([^)]*\)'), '')
+      .trim();
+  final what = why.isEmpty
+      ? 'Hermes wants to run a command that needs your OK.'
+      : 'Hermes wants to run a command that needs your OK: $why.';
+  return '$what Should it go ahead? Say yes or no.';
+}
+
+/// Said when an answer to [approvalQuestion] was neither yes nor no.
+const approvalAgain =
+    "Sorry, I didn't catch that. Should it go ahead? "
+    'Say yes or no.';
+
+/// Said once a spoken answer is sent.
+String approvalSaid(ApprovalChoice choice) => choice == ApprovalChoice.deny
+    ? "Okay, I won't run it."
+    : 'Okay, going ahead.';
+
+/// Your spoken answer to [approvalQuestion]: yes allows it this once (never
+/// for the chat or always, which take a tap), no denies it, anything else is
+/// null. A no anywhere wins, so "no, don't do it, okay" denies.
+ApprovalChoice? spokenApproval(String heard) {
+  final text = heard.trim();
+  if (_approvalNo.hasMatch(text)) {
+    return ApprovalChoice.deny;
+  }
+  if (_approvalYes.hasMatch(text)) {
+    return ApprovalChoice.once;
+  }
+  return null;
+}
+
+final _approvalNo = RegExp(
+  r"\b(?:no|nope|nah|don'?t|do not|stop|deny|denied|cancel|wait|hold on|"
+  r'never|negative|abort|skip it)\b',
+  caseSensitive: false,
+);
+
+final _approvalYes = RegExp(
+  r'\b(?:yes|yeah|yep|yup|ya|sure|ok|okay|alright|all right|go ahead|'
+  r'go for it|do it|run it|allow(?: it)?|approve(?:d)?|fine|proceed|'
+  r'affirmative|absolutely|of course|please do)\b',
+  caseSensitive: false,
+);
 
 /// Short lines Frank picks from, at random and never the same one twice in
 /// a row, so a call does not sound like a recording.

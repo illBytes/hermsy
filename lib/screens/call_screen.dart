@@ -11,6 +11,7 @@ import '../theme/app_theme.dart';
 import '../voice/audio_route.dart';
 import '../voice/call_controller.dart';
 import '../voice/on_device_voice.dart';
+import '../widgets/approval_card.dart';
 import '../widgets/frank_backdrop.dart';
 import '../widgets/frank_orb.dart';
 import '../widgets/ui/frank_ui.dart';
@@ -165,7 +166,10 @@ class _CallScreenState extends State<CallScreen> {
               listenable: _call,
               builder: (context, _) {
                 final size = MediaQuery.sizeOf(context);
-                final orb = math.min(size.width * 0.62, 280.0);
+                final approval = _call.approval;
+                final asking = approval != null && approval.open;
+                // A smaller orb leaves room for the approval card.
+                final orb = math.min(size.width * 0.62, asking ? 160.0 : 280.0);
                 return Column(
                   children: [
                     const SizedBox(height: AppSpace.x4),
@@ -180,11 +184,7 @@ class _CallScreenState extends State<CallScreen> {
                     ValueListenableBuilder<AudioRouteInfo?>(
                       valueListenable: AudioRoute.current,
                       builder: (context, route, _) => Text(
-                        [
-                          'Voice call',
-                          _elapsed,
-                          ?route?.label,
-                        ].join(' · '),
+                        ['Voice call', _elapsed, ?route?.label].join(' · '),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppText.tabular.copyWith(color: AppColors.hint),
@@ -221,7 +221,19 @@ class _CallScreenState extends State<CallScreen> {
                       ),
                     ],
                     const Spacer(),
-                    if (_call.captions) _Captions(call: _call),
+                    if (asking)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpace.gutter,
+                        ),
+                        child: ApprovalCard(
+                          request: approval,
+                          onAnswer: (choice) =>
+                              unawaited(_call.answerApproval(choice)),
+                        ),
+                      )
+                    else if (_call.captions)
+                      _Captions(call: _call),
                     const SizedBox(height: AppSpace.x6),
                     _Controls(call: _call, onHangUp: _hangUp),
                     const SizedBox(height: AppSpace.x6),
@@ -241,7 +253,8 @@ class _CallScreenState extends State<CallScreen> {
     }
     return switch (_call.phase) {
       CallPhase.starting => 'Waking up…',
-      CallPhase.listening => 'Listening',
+      CallPhase.listening =>
+        _call.awaitingApproval ? 'Say yes or no' : 'Listening',
       CallPhase.thinking => _call.activity ?? 'Thinking…',
       CallPhase.speaking => _call.activity ?? 'Speaking',
       CallPhase.ended => 'Call ended',

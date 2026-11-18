@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../models/approval.dart';
 import '../models/chat_message.dart';
 import '../services/audio_delivery.dart';
 import '../services/image_delivery.dart';
 import '../state/assistant_mood.dart';
 import '../theme/app_theme.dart';
+import 'approval_card.dart';
 import 'frank_orb.dart';
 import 'message_image.dart';
 import 'reply_actions.dart';
@@ -35,12 +37,17 @@ class MessageBubble extends StatelessWidget {
     this.onSpeak,
     this.onRetry,
     this.onReport,
+    this.onApprove,
   });
 
   final ChatMessage message;
   final bool playing;
   final VoidCallback? onPlay;
   final VoidCallback? onLongPress;
+
+  /// Answers a command Hermes paused on for your OK in this reply.
+  final void Function(ApprovalRequest request, ApprovalChoice choice)?
+  onApprove;
 
   /// The current find-in-chat hit: an ion wash with a 2dp ion edge.
   final bool highlighted;
@@ -90,6 +97,7 @@ class MessageBubble extends StatelessWidget {
             onSpeak: onSpeak,
             onRetry: onRetry,
             onReport: onReport,
+            onApprove: onApprove,
           );
     return _FindHighlight(active: highlighted, child: body);
   }
@@ -167,12 +175,15 @@ class _FrankReply extends StatelessWidget {
     required this.onSpeak,
     required this.onRetry,
     required this.onReport,
+    required this.onApprove,
   });
 
   final ChatMessage message;
   final bool playing;
   final VoidCallback? onPlay;
   final VoidCallback? onLongPress;
+  final void Function(ApprovalRequest request, ApprovalChoice choice)?
+  onApprove;
   final bool showHeader;
   final bool isLatest;
   final VoidCallback? onCopy;
@@ -195,6 +206,13 @@ class _FrankReply extends StatelessWidget {
         onRetry != null ||
         onReport != null;
     final showActions = finished && isLatest && hasActions;
+    // Settled ones stay as a line while the reply streams; the tool trail
+    // keeps them after.
+    final approvals = [
+      for (final request in message.approvals)
+        if (request.open || message.streaming) request,
+    ];
+    final approve = onApprove;
 
     final Widget header;
     if (waiting) {
@@ -248,6 +266,16 @@ class _FrankReply extends StatelessWidget {
           ),
         ),
         if (trail) _ToolTrail(lines: message.toolTrail),
+        for (final request in approvals)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: ApprovalCard(
+              request: request,
+              onAnswer: approve == null
+                  ? null
+                  : (choice) => approve(request, choice),
+            ),
+          ),
         if (!waiting && media.isNotEmpty) ...[
           if (showHeader || trail) const SizedBox(height: 6),
           for (var i = 0; i < media.length; i++) ...[

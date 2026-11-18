@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/app_config.dart';
+import '../models/approval.dart';
 import '../models/chat_message.dart';
 import '../services/agent_label.dart';
 import '../services/app_settings.dart';
@@ -38,9 +39,9 @@ class ChatController extends ChangeNotifier {
     this.haptics,
     this.settings,
     this.onDeviceVoice,
-  })  : voice = voice ?? VoiceService(),
-        _store = store,
-        _inbox = inbox;
+  }) : voice = voice ?? VoiceService(),
+       _store = store,
+       _inbox = inbox;
 
   final AppConfig config;
   final HermesClient client;
@@ -99,6 +100,76 @@ class ChatController extends ChangeNotifier {
 
   /// The reply as it streams in, for the live call to speak.
   Stream<TurnEvent> get turnEvents => _turnEvents.stream;
+
+  /// The first command Hermes is waiting on you to allow or deny, if any.
+  ApprovalRequest? get pendingApproval {
+    for (final message in _messages.reversed) {
+      if (!message.isAssistant) {
+        continue;
+      }
+      for (final request in message.approvals) {
+        if (request.status == ApprovalStatus.waiting) {
+          return request;
+        }
+      }
+      if (message.streaming) {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  /// Sends your answer to [request]. The reply carries on once Hermes has
+  /// it; a denied command is skipped and Hermes says so.
+  Future<void> answerApproval(
+    ApprovalRequest request,
+    ApprovalChoice choice,
+  ) async {
+    if (request.status != ApprovalStatus.waiting) {
+      return;
+    }
+    request
+      ..status = ApprovalStatus.sending
+      ..answer = choice
+      ..error = null;
+    notifyListeners();
+    try {
+      await client.answerApproval(request, choice);
+      request.status = ApprovalStatus.answered;
+    } on ApprovalExpired {
+      request
+        ..status = ApprovalStatus.expired
+        ..answer = null;
+    } catch (err) {
+      request
+        ..status = ApprovalStatus.waiting
+        ..answer = null
+        ..error = friendlyStreamError(err);
+    }
+    if (!request.open) {
+      for (final message in _messages) {
+        if (message.approvals.contains(request)) {
+          message.toolTrail.add(approvalTrailLine(request));
+        }
+      }
+    }
+    if (sending && pendingApproval == null) {
+      status = 'Hermsy is typing';
+    }
+    notifyListeners();
+    unawaited(_persist());
+  }
+
+  /// Hermes stopped waiting on [assistant]'s open approvals (the reply ended
+  /// or moved on). One already being sent settles on Hermes's answer.
+  void _expireApprovals(ChatMessage assistant) {
+    for (final request in assistant.approvals) {
+      if (request.status == ApprovalStatus.waiting) {
+        request.status = ApprovalStatus.expired;
+        assistant.toolTrail.add(approvalTrailLine(request));
+      }
+    }
+  }
 
   final _dictations = StreamController<String>.broadcast();
 
@@ -210,13 +281,13 @@ class ChatController extends ChangeNotifier {
 
   /// One answer to "what is Frank doing?" for the glow, orb, and header.
   AssistantMood get mood => resolveMood(
-        recording: recording,
-        sending: sending,
-        messages: _messages,
-        status: status,
-        playingId: playingId,
-        error: error,
-      );
+    recording: recording,
+    sending: sending,
+    messages: _messages,
+    status: status,
+    playingId: playingId,
+    error: error,
+  );
 
   /// The tool line of the streaming reply ("🔍 Web search: …"), if any.
   String? get toolLabel => activeToolLabel(_messages);
@@ -244,9 +315,7 @@ class ChatController extends ChangeNotifier {
     notifyListeners();
     try {
       if (!config.looksConfigured) {
-        throw HermesException(
-          'Set the Hermes URL and API key in Settings.',
-        );
+        throw HermesException('Set the Hermes URL and API key in Settings.');
       }
       _preferences ??= await SharedPreferences.getInstance();
       _store ??= await ConversationStore.open();
@@ -345,9 +414,8 @@ class ChatController extends ChangeNotifier {
       if (!_useCompletionsFallback && sessionId == null) {
         await _ensureSession();
       }
-      final useCompletions = _useCompletionsFallback ||
-          sessionId == null ||
-          keptImages.isNotEmpty;
+      final useCompletions =
+          _useCompletionsFallback || sessionId == null || keptImages.isNotEmpty;
       final stream = useCompletions
           ? client.streamCompletions(
               message: wire,
@@ -401,6 +469,7 @@ class ChatController extends ChangeNotifier {
       if (message.streaming) {
         message.streaming = false;
         message.toolStatus = null;
+        _expireApprovals(message);
         if (message.text.trim().isEmpty) {
           message.text = 'Stopped.';
         }
@@ -577,7 +646,8 @@ class ChatController extends ChangeNotifier {
       return;
     }
 
-    final remoteId = item.remoteSessionId ??
+    final remoteId =
+        item.remoteSessionId ??
         (item.id.startsWith('hermes_') ? item.id.substring(7) : null);
     if (remoteId == null) {
       error = 'That conversation is no longer on this phone.';
@@ -653,11 +723,7 @@ class ChatController extends ChangeNotifier {
     final id = conversationId;
     if (id != null) {
       await deleteConversation(
-        ConversationSummary(
-          id: id,
-          title: '',
-          updatedAt: DateTime.now(),
-        ),
+        ConversationSummary(id: id, title: '', updatedAt: DateTime.now()),
       );
       return;
     }
@@ -1018,7 +1084,8 @@ class ChatController extends ChangeNotifier {
         return;
       }
       settle();
-      error = 'Hermes has no speech API on this version. Tap the mic to use on-device dictation.';
+      error =
+          'Hermes has no speech API on this version. Tap the mic to use on-device dictation.';
       haptics?.error();
       notifyListeners();
     } catch (err) {
@@ -1099,8 +1166,13 @@ class ChatController extends ChangeNotifier {
     }
   }
 
-  Future<void> _handleSlash(ParsedSlash slash, {required String original}) async {
-    if (slash.name == '/new' || slash.name == '/reset' || slash.name == '/clear') {
+  Future<void> _handleSlash(
+    ParsedSlash slash, {
+    required String original,
+  }) async {
+    if (slash.name == '/new' ||
+        slash.name == '/reset' ||
+        slash.name == '/clear') {
       await newChat();
       return;
     }
@@ -1388,7 +1460,10 @@ class ChatController extends ChangeNotifier {
     if ((_lastPrompt == null || _lastPrompt!.isEmpty) &&
         _lastImagePaths.isEmpty) {
       if (assistant != null) {
-        _fail(assistant, describeStreamDrop(hadText: assistant.text.trim().isNotEmpty));
+        _fail(
+          assistant,
+          describeStreamDrop(hadText: assistant.text.trim().isNotEmpty),
+        );
       } else {
         sending = false;
         status = null;
@@ -1448,7 +1523,10 @@ class ChatController extends ChangeNotifier {
     });
   }
 
-  Future<void> _deliverAudio(ChatMessage assistant, {required bool play}) async {
+  Future<void> _deliverAudio(
+    ChatMessage assistant, {
+    required bool play,
+  }) async {
     if (assistant.error || _userStopped) {
       _replyWithVoice = false;
       return;
@@ -1584,10 +1662,7 @@ class ChatController extends ChangeNotifier {
         if (got == null) {
           continue;
         }
-        final path = await writeImageBytes(
-          got.bytes,
-          extension: got.extension,
-        );
+        final path = await writeImageBytes(got.bytes, extension: got.extension);
         if (!alreadyHasImage(message.imagePaths, ref) &&
             !message.imagePaths.contains(path)) {
           message.imagePaths.add(path);
@@ -1638,9 +1713,7 @@ class ChatController extends ChangeNotifier {
       return caption;
     }
     final pending = _pendingSpeechText?.trim();
-    if (pending != null &&
-        pending.isNotEmpty &&
-        !looksLikeAudioPath(pending)) {
+    if (pending != null && pending.isNotEmpty && !looksLikeAudioPath(pending)) {
       return pending;
     }
     return null;
@@ -1691,7 +1764,8 @@ class ChatController extends ChangeNotifier {
 
   void _applyRecord(ConversationRecord record) {
     conversationId = record.id;
-    sessionId = record.remoteSessionId ??
+    sessionId =
+        record.remoteSessionId ??
         (record.id.startsWith('hermes_') ? record.id.substring(7) : sessionId);
     _messages
       ..clear()
@@ -1824,9 +1898,7 @@ class ChatController extends ChangeNotifier {
         .toIso8601String()
         .replaceFirst('T', ' ')
         .substring(0, 16);
-    final created = await client.createSession(
-      title: 'Hermsy · $stamp',
-    );
+    final created = await client.createSession(title: 'Hermsy · $stamp');
     sessionId = created.id;
     client.useTranscript(created.id);
     _rememberStoredSession(created.id);
@@ -1902,8 +1974,7 @@ class ChatController extends ChangeNotifier {
         if (gen != _streamGen) {
           return;
         }
-        if (err is SessionsUnsupported ||
-            isVirtualModelError(err.toString())) {
+        if (err is SessionsUnsupported || isVirtualModelError(err.toString())) {
           _useCompletionsFallback = true;
           unawaited(_retryWithCompletions(user, assistant, text));
           return;
@@ -1981,7 +2052,10 @@ class ChatController extends ChangeNotifier {
       return;
     }
     if (!hadText) {
-      _fail(assistant, friendlyStreamError(error ?? describeStreamDrop(hadText: false)));
+      _fail(
+        assistant,
+        friendlyStreamError(error ?? describeStreamDrop(hadText: false)),
+      );
       return;
     }
     _interrupt(assistant);
@@ -1991,6 +2065,8 @@ class ChatController extends ChangeNotifier {
     switch (event.kind) {
       case HermesEventKind.delta:
         if (event.text != null) {
+          // Writing again: Hermes is no longer waiting on an open approval.
+          _expireApprovals(assistant);
           _turnEvents.add(TurnEvent.delta(event.text!));
           assistant.text += event.text!;
           assistant.streaming = true;
@@ -2042,6 +2118,21 @@ class ChatController extends ChangeNotifier {
           }
           status = assistant.toolStatus;
         }
+      case HermesEventKind.approval:
+        final request = event.approval!;
+        if (assistant.approvals.any(
+          (known) =>
+              known.runId == request.runId &&
+              known.requestId == request.requestId &&
+              known.command == request.command &&
+              known.open,
+        )) {
+          return;
+        }
+        assistant.approvals.add(request);
+        status = 'Waiting for your OK';
+        haptics?.tool();
+        _turnEvents.add(TurnEvent.approval(request));
       case HermesEventKind.completed:
         if (event.text != null && event.text!.trim().isNotEmpty) {
           assistant.text = event.text!;
@@ -2079,6 +2170,7 @@ class ChatController extends ChangeNotifier {
     assistant
       ..streaming = false
       ..toolStatus = null;
+    _expireApprovals(assistant);
     sending = false;
     status = null;
     error = describeStreamDrop(hadText: true);
@@ -2090,6 +2182,7 @@ class ChatController extends ChangeNotifier {
   void _finish(ChatMessage assistant) {
     assistant.streaming = false;
     assistant.toolStatus = null;
+    _expireApprovals(assistant);
     // A call's goodbye hangs up with a marker that is never shown.
     assistant.text = withoutEndMarker(assistant.text);
     if (assistant.text.trim().isEmpty &&
@@ -2159,6 +2252,7 @@ class ChatController extends ChangeNotifier {
       ..streaming = false
       ..error = true
       ..text = assistant.text.trim().isEmpty ? message : assistant.text;
+    _expireApprovals(assistant);
     sending = false;
     status = null;
     error = message;
@@ -2182,28 +2276,41 @@ class TurnEvent {
   const TurnEvent.delta(String this.text)
     : tool = null,
       toolCompleted = false,
+      approval = null,
       done = false,
       error = null;
   const TurnEvent.tool(String this.tool, {bool completed = false})
     : text = null,
       toolCompleted = completed,
+      approval = null,
+      done = false,
+      error = null;
+
+  /// Hermes paused for your OK on a command (see [ChatController.answerApproval]).
+  const TurnEvent.approval(ApprovalRequest this.approval)
+    : text = null,
+      tool = null,
+      toolCompleted = false,
       done = false,
       error = null;
   const TurnEvent.done()
     : text = null,
       tool = null,
       toolCompleted = false,
+      approval = null,
       done = true,
       error = null;
   const TurnEvent.failed(String this.error)
     : text = null,
       tool = null,
       toolCompleted = false,
+      approval = null,
       done = true;
 
   final String? text;
   final String? tool;
   final bool toolCompleted;
+  final ApprovalRequest? approval;
 
   /// The reply ended (finished, failed or stopped).
   final bool done;
