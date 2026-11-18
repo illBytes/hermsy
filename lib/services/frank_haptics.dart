@@ -5,7 +5,7 @@ import 'app_settings.dart';
 /// Frank's haptic vocabulary, gated by the Haptics setting.
 class FrankHaptics {
   FrankHaptics(this.settings, {DateTime Function()? clock})
-      : _clock = clock ?? DateTime.now;
+    : _clock = clock ?? DateTime.now;
 
   final AppSettings settings;
   final DateTime Function() _clock;

@@ -20,9 +20,7 @@ class ImageRef {
 const _imageExt = 'png|jpe?g|gif|webp|bmp|heic|svg';
 
 final _mediaTag = RegExp(
-  r'''[`"']?MEDIA:\s*[`"']?(\S+?\.(?:''' +
-      _imageExt +
-      r'''))[`"']?''',
+  r'''[`"']?MEDIA:\s*[`"']?(\S+?\.(?:''' + _imageExt + r'''))[`"']?''',
   caseSensitive: false,
 );
 
@@ -36,9 +34,7 @@ final _httpImage = RegExp(
   caseSensitive: false,
 );
 
-final _markdownImage = RegExp(
-  r'!\[[^\]]*\]\(([^)]+)\)',
-);
+final _markdownImage = RegExp(r'!\[[^\]]*\]\(([^)]+)\)');
 
 final _filePath = RegExp(
   r'''(?:^|[\s`"'(:=])((?:file://|(?:[A-Za-z]:)?[~\\/]|\.{0,2}[\\/])?[^\s`"')]+?\.(?:''' +
@@ -121,7 +117,8 @@ List<ImageRef> collapseImageRefs(Iterable<ImageRef> refs) {
     }
     final existingKey = imageRefKey(existing) ?? '';
     final betterFormat = _imageFormatRank(key) < _imageFormatRank(existingKey);
-    final longerPath = key.length > existingKey.length &&
+    final longerPath =
+        key.length > existingKey.length &&
         _imageFormatRank(key) == _imageFormatRank(existingKey) &&
         !key.contains('(') &&
         !key.contains('[');
@@ -134,7 +131,10 @@ List<ImageRef> collapseImageRefs(Iterable<ImageRef> refs) {
 
 /// Workspace paths are not pictures until Frank downloads them. Once a local
 /// file exists, hide those leftover `/opt/data/…png` chips.
-bool shouldShowRemoteImage(String remote, {required Iterable<String> localPaths}) {
+bool shouldShowRemoteImage(
+  String remote, {
+  required Iterable<String> localPaths,
+}) {
   final locals = localPaths.where((path) => path.trim().isNotEmpty).toList();
   if (remote.startsWith('http') || remote.startsWith('data:')) {
     return !locals.any((path) => imageStem(path) == imageStem(remote));
@@ -188,12 +188,7 @@ List<ImageRef> extractImageRefs(String raw) {
     if (_looksLikePattern(match.group(1)!)) {
       continue;
     }
-    add(
-      ImageRef(
-        raw: match.group(1)!,
-        filePath: _cleanPath(match.group(1)!),
-      ),
-    );
+    add(ImageRef(raw: match.group(1)!, filePath: _cleanPath(match.group(1)!)));
   }
   for (final match in _anyImageToken.allMatches(text)) {
     if (_looksLikePattern(match.group(0)!)) {
@@ -204,8 +199,7 @@ List<ImageRef> extractImageRefs(String raw) {
   return collapseImageRefs(found);
 }
 
-ImageRef imageRefFromToken(String token) =>
-    _refFromToken(token, raw: token);
+ImageRef imageRefFromToken(String token) => _refFromToken(token, raw: token);
 
 ImageRef _refFromToken(String token, {required String raw}) {
   if (token.startsWith('http')) {
@@ -262,10 +256,9 @@ bool _looksLikePattern(String token) => RegExp(r'[*$?{}<>|]').hasMatch(token);
 
 /// [text] with fenced code blocks removed, for detecting images in prose.
 String _proseOnly(String text) {
-  return _proseAndCode(text)
-      .where((run) => !run.code)
-      .map((run) => run.text)
-      .join('\n');
+  return _proseAndCode(
+    text,
+  ).where((run) => !run.code).map((run) => run.text).join('\n');
 }
 
 /// Splits [text] into prose and fenced-code runs (``` or ~~~), keeping every
@@ -292,8 +285,8 @@ List<({String text, bool code})> _proseAndCode(String text) {
       final opener = trimmed.startsWith('```')
           ? '```'
           : trimmed.startsWith('~~~')
-              ? '~~~'
-              : null;
+          ? '~~~'
+          : null;
       if (opener != null) {
         flush(code: false);
         fence = opener;
@@ -367,11 +360,7 @@ List<String> workspaceRelatives(String path) {
   final cleaned = _cleanPath(path);
   final name = imageFileName(cleaned);
   final found = <String>{name};
-  const roots = [
-    '/opt/data/',
-    '/opt/data/.hermes/',
-    '/root/.hermes/',
-  ];
+  const roots = ['/opt/data/', '/opt/data/.hermes/', '/root/.hermes/'];
   for (final root in roots) {
     if (cleaned.startsWith(root) && cleaned.length > root.length) {
       found.add(cleaned.substring(root.length));
@@ -405,10 +394,14 @@ String? dataUrlFromFile(String path) {
   }
   try {
     final meta = url.substring(0, comma);
-    final bytes = base64Decode(url.substring(comma + 1).replaceAll(RegExp(r'\s'), ''));
+    final bytes = base64Decode(
+      url.substring(comma + 1).replaceAll(RegExp(r'\s'), ''),
+    );
     var ext = 'jpg';
-    final match = RegExp(r'data:image/([a-z0-9.+-]+)', caseSensitive: false)
-        .firstMatch(meta);
+    final match = RegExp(
+      r'data:image/([a-z0-9.+-]+)',
+      caseSensitive: false,
+    ).firstMatch(meta);
     if (match != null) {
       ext = match.group(1)!.split('+').first.toLowerCase();
       if (ext == 'jpeg') {
@@ -435,8 +428,8 @@ dynamic completionContent({
     final url = path.startsWith('data:')
         ? path
         : path.startsWith('http')
-            ? path
-            : dataUrlFromFile(path);
+        ? path
+        : dataUrlFromFile(path);
     if (url != null && url.isNotEmpty) {
       parts.add({
         'type': 'image_url',
@@ -492,9 +485,10 @@ Future<String> writeImageBytes(
   if (!await dir.exists()) {
     await dir.create(recursive: true);
   }
-  final ext = extension.toLowerCase() == 'jpeg' ? 'jpg' : extension.toLowerCase();
-  final path =
-      '${dir.path}/${DateTime.now().microsecondsSinceEpoch}.$ext';
+  final ext = extension.toLowerCase() == 'jpeg'
+      ? 'jpg'
+      : extension.toLowerCase();
+  final path = '${dir.path}/${DateTime.now().microsecondsSinceEpoch}.$ext';
   await File(path).writeAsBytes(bytes, flush: true);
   return path;
 }

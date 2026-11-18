@@ -274,7 +274,9 @@ class _GlyphPainter extends CustomPainter {
         ..strokeWidth = width
         ..shader = sweep
         ..color = Color.fromRGBO(255, 255, 255, alpha)
-        ..maskFilter = blur > 0 ? MaskFilter.blur(BlurStyle.normal, blur) : null;
+        ..maskFilter = blur > 0
+            ? MaskFilter.blur(BlurStyle.normal, blur)
+            : null;
     }
 
     Path segment(double start, double length) {

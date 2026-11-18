@@ -48,11 +48,7 @@ class MessageActionsSheet extends StatelessWidget {
           onTap: onSpeak!,
         ),
       if (onRetry != null)
-        QuickTile(
-          icon: Icons.refresh_rounded,
-          label: 'Retry',
-          onTap: onRetry!,
-        ),
+        QuickTile(icon: Icons.refresh_rounded, label: 'Retry', onTap: onRetry!),
       if (onReport != null)
         QuickTile(
           icon: Icons.outlined_flag_rounded,
@@ -91,9 +87,15 @@ String previewExcerpt(String raw, {int max = 400}) {
       .replaceAllMapped(RegExp(r'!?\[([^\]]*)\]\([^)]*\)'), (m) => m.group(1)!)
       .replaceAll(RegExp(r'^[ \t]*#{1,6}[ \t]+', multiLine: true), '')
       .replaceAll(RegExp(r'^[ \t]*>[ \t]?', multiLine: true), '')
-      .replaceAll(RegExp(r'^[ \t]*(?:[-*+]|\d+[.)])[ \t]+', multiLine: true), '')
+      .replaceAll(
+        RegExp(r'^[ \t]*(?:[-*+]|\d+[.)])[ \t]+', multiLine: true),
+        '',
+      )
       .replaceAll(RegExp(r'(\*\*|__|~~|`)'), '')
-      .replaceAllMapped(RegExp(r'(^|[\s(])[*_]([^*_\s][^*_]*)[*_]'), (m) => '${m.group(1)}${m.group(2)}')
+      .replaceAllMapped(
+        RegExp(r'(^|[\s(])[*_]([^*_\s][^*_]*)[*_]'),
+        (m) => '${m.group(1)}${m.group(2)}',
+      )
       .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
   return text.length > max ? '${text.substring(0, max).trimRight()}…' : text;

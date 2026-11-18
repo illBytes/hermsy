@@ -51,7 +51,8 @@ AssistantMood resolveMood({
   if (lowered.startsWith('transcrib')) {
     return AssistantMood.transcribing;
   }
-  if (lowered.contains('reconnect') || lowered.contains('waiting to reconnect')) {
+  if (lowered.contains('reconnect') ||
+      lowered.contains('waiting to reconnect')) {
     return AssistantMood.reconnecting;
   }
   if (sending) {
@@ -66,7 +67,9 @@ AssistantMood resolveMood({
     );
     return writing ? AssistantMood.responding : AssistantMood.thinking;
   }
-  if (playingId != null || lowered.startsWith('speaking') || lowered.startsWith('fetching voice')) {
+  if (playingId != null ||
+      lowered.startsWith('speaking') ||
+      lowered.startsWith('fetching voice')) {
     return AssistantMood.speaking;
   }
   if (error != null && error.trim().isNotEmpty) {

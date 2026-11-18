@@ -54,7 +54,10 @@ class VoiceNoteCard extends StatelessWidget {
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppText.label.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
+                      style: AppText.label.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),

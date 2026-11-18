@@ -147,8 +147,8 @@ class EdgeGlowPainter extends CustomPainter {
     required this.radius,
     required this.devicePixelRatio,
     this.scale = 1,
-  })  : _shader = resources.shader,
-        super(repaint: engine);
+  }) : _shader = resources.shader,
+       super(repaint: engine);
 
   final PresenceEngine engine;
   final EdgeGlowResources resources;
@@ -246,7 +246,12 @@ class EdgeGlowPainter extends CustomPainter {
     final p = f.palette;
     final colors = [
       for (var i = 0; i < 4; i++)
-        Color.from(alpha: 1, red: p[i * 3], green: p[i * 3 + 1], blue: p[i * 3 + 2]),
+        Color.from(
+          alpha: 1,
+          red: p[i * 3],
+          green: p[i * 3 + 1],
+          blue: p[i * 3 + 2],
+        ),
     ];
     final sweep = SweepGradient(
       colors: [...colors, colors.first],
@@ -262,7 +267,12 @@ class EdgeGlowPainter extends CustomPainter {
       ..shader = sweep
       ..strokeWidth = reach * 1.3
       ..maskFilter = MaskFilter.blur(BlurStyle.normal, reach * 0.55)
-      ..color = Color.fromRGBO(255, 255, 255, (0.6 * strength * body).clamp(0.0, 1.0));
+      ..color = Color.fromRGBO(
+        255,
+        255,
+        255,
+        (0.6 * strength * body).clamp(0.0, 1.0),
+      );
     canvas.drawRRect(rrect.deflate(reach * 0.2), halo);
 
     final core = resources._core
@@ -270,7 +280,12 @@ class EdgeGlowPainter extends CustomPainter {
       ..shader = sweep
       ..strokeWidth = 1.6
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 0.8)
-      ..color = Color.fromRGBO(255, 255, 255, (0.95 * strength).clamp(0.0, 1.0));
+      ..color = Color.fromRGBO(
+        255,
+        255,
+        255,
+        (0.95 * strength).clamp(0.0, 1.0),
+      );
     canvas.drawRRect(rrect.deflate(0.8), core);
 
     final fill = resources._fill..blendMode = AppColors.glowBlend;
@@ -287,7 +302,9 @@ class EdgeGlowPainter extends CustomPainter {
           begin: bottom ? Alignment.bottomCenter : Alignment.topCenter,
           end: bottom ? Alignment.topCenter : Alignment.bottomCenter,
           colors: [
-            color.withValues(alpha: (0.4 * strength * f.bias.abs()).clamp(0.0, 1.0)),
+            color.withValues(
+              alpha: (0.4 * strength * f.bias.abs()).clamp(0.0, 1.0),
+            ),
             color.withValues(alpha: 0),
           ],
         ).createShader(lean);
@@ -314,8 +331,8 @@ class EdgeGlowPainter extends CustomPainter {
       final heads = f.twin > 1.5
           ? [f.origin + f.comet, f.origin - f.comet]
           : f.twin > 0.5
-              ? [f.comet, f.comet + 0.5]
-              : [f.comet];
+          ? [f.comet, f.comet + 0.5]
+          : [f.comet];
       for (final head in heads) {
         blob(head, depth * 2.6, 0.75 * strength * f.cometGain, colors[1]);
       }

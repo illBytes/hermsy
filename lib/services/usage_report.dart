@@ -31,14 +31,13 @@ class HermesUsage {
   final double? actualCostUsd;
   final String? costStatus;
 
-  int get resolvedTotal =>
-      totalTokens > 0
-          ? totalTokens
-          : inputTokens +
-              outputTokens +
-              cacheReadTokens +
-              cacheWriteTokens +
-              reasoningTokens;
+  int get resolvedTotal => totalTokens > 0
+      ? totalTokens
+      : inputTokens +
+            outputTokens +
+            cacheReadTokens +
+            cacheWriteTokens +
+            reasoningTokens;
 
   bool get hasTokens =>
       inputTokens > 0 ||
@@ -75,7 +74,9 @@ class HermesUsage {
     final nested = json['usage'];
     final usage = nested is Map<String, dynamic> ? nested : json;
     return HermesUsage(
-      sessionId: _asString(json['id'] ?? json['session_id'] ?? json['sessionId']),
+      sessionId: _asString(
+        json['id'] ?? json['session_id'] ?? json['sessionId'],
+      ),
       title: _asString(json['title']),
       model: _asString(json['model'] ?? usage['model']),
       inputTokens: _asInt(
@@ -123,7 +124,9 @@ class HermesUsage {
             usage['estimated_cost_usd'] ??
             json['cost_usd'],
       ),
-      actualCostUsd: _asDouble(json['actual_cost_usd'] ?? usage['actual_cost_usd']),
+      actualCostUsd: _asDouble(
+        json['actual_cost_usd'] ?? usage['actual_cost_usd'],
+      ),
       costStatus: _asString(json['cost_status'] ?? usage['cost_status']),
     );
   }
@@ -150,9 +153,7 @@ class HermesUsage {
       cacheWriteTokens: _asInt(
         source['cache_write_tokens'] ?? json['cache_write_tokens'],
       ),
-      totalTokens: _asInt(
-        source['total_tokens'] ?? json['total_tokens'],
-      ),
+      totalTokens: _asInt(source['total_tokens'] ?? json['total_tokens']),
       messageCount: _asIntOrNull(
         source['session_count'] ??
             source['sessions'] ??
@@ -166,7 +167,9 @@ class HermesUsage {
             json['estimated_cost_usd'] ??
             json['total_cost'],
       ),
-      actualCostUsd: _asDouble(source['actual_cost_usd'] ?? json['actual_cost_usd']),
+      actualCostUsd: _asDouble(
+        source['actual_cost_usd'] ?? json['actual_cost_usd'],
+      ),
       costStatus: _asString(source['cost_status'] ?? json['cost_status']),
     );
   }
@@ -182,12 +185,19 @@ String formatUsageReport({
   final lines = <String>['**Usage**'];
   var wrote = false;
 
-  if (session != null && (session.hasTokens || session.hasCost || session.model != null)) {
-    lines.addAll(_block('This Hermes session', session, extra: [
-      if (session.title != null && session.title!.trim().isNotEmpty)
-        'Title: ${session.title}',
-      if (session.sessionId != null) 'Session: ${session.sessionId}',
-    ]));
+  if (session != null &&
+      (session.hasTokens || session.hasCost || session.model != null)) {
+    lines.addAll(
+      _block(
+        'This Hermes session',
+        session,
+        extra: [
+          if (session.title != null && session.title!.trim().isNotEmpty)
+            'Title: ${session.title}',
+          if (session.sessionId != null) 'Session: ${session.sessionId}',
+        ],
+      ),
+    );
     wrote = true;
   } else if (localTurns == 0) {
     lines.add('');
@@ -204,10 +214,17 @@ String formatUsageReport({
     wrote = true;
   }
 
-  if (recent != null && (recent.hasTokens || recent.hasCost || recent.messageCount != null)) {
-    lines.addAll(_block('This server · last 7 days', recent, extra: [
-      if (recent.messageCount != null) 'Sessions: ${recent.messageCount}',
-    ]));
+  if (recent != null &&
+      (recent.hasTokens || recent.hasCost || recent.messageCount != null)) {
+    lines.addAll(
+      _block(
+        'This server · last 7 days',
+        recent,
+        extra: [
+          if (recent.messageCount != null) 'Sessions: ${recent.messageCount}',
+        ],
+      ),
+    );
     wrote = true;
   }
 
@@ -224,13 +241,18 @@ String formatUsageReport({
   return lines.join('\n');
 }
 
-List<String> _block(String heading, HermesUsage usage, {List<String> extra = const []}) {
+List<String> _block(
+  String heading,
+  HermesUsage usage, {
+  List<String> extra = const [],
+}) {
   final lines = <String>['', heading];
   if (usage.model != null && usage.model!.trim().isNotEmpty) {
     lines.add('Model: ${usage.model}');
   }
   lines.addAll(extra);
-  if (usage.messageCount != null && !extra.any((line) => line.startsWith('Sessions:'))) {
+  if (usage.messageCount != null &&
+      !extra.any((line) => line.startsWith('Sessions:'))) {
     lines.add('Messages: ${usage.messageCount}');
   }
   if (usage.inputTokens > 0) {

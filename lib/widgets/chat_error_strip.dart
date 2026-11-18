@@ -99,7 +99,8 @@ ChatNotice? chatNoticeFor({
     final title = raw.replaceFirst(RegExp(r'^Exception:\s*'), '');
     return ChatNotice(kind: ChatNoticeKind.voice, title: title, id: raw);
   }
-  final dropped = raw == describeStreamDrop(hadText: true) ||
+  final dropped =
+      raw == describeStreamDrop(hadText: true) ||
       raw == describeStreamDrop(hadText: false);
   if (lastReplyFailed || dropped) {
     return ChatNotice(
@@ -126,7 +127,8 @@ ChatNotice? chatNoticeFor({
   final end = raw.indexOf('. ');
   final lead = end < 0 ? raw : raw.substring(0, end + 1);
   final rest = end < 0 ? '' : raw.substring(end + 2).trim();
-  final plain = lead.length <= 90 &&
+  final plain =
+      lead.length <= 90 &&
       lead.endsWith('.') &&
       !lead.contains(':') &&
       lead.codeUnitAt(0) >= 0x41 &&
@@ -239,10 +241,11 @@ class _ChatErrorStripState extends State<ChatErrorStrip>
         ChatNoticeKind.reply || ChatNoticeKind.connection => widget.onRetry,
         _ => null,
       },
-      onSettings:
-          notice.kind == ChatNoticeKind.connection ? widget.onSettings : null,
-      onDismiss: notice.kind == ChatNoticeKind.connection ||
-              widget.onDismiss == null
+      onSettings: notice.kind == ChatNoticeKind.connection
+          ? widget.onSettings
+          : null,
+      onDismiss:
+          notice.kind == ChatNoticeKind.connection || widget.onDismiss == null
           ? null
           : () => widget.onDismiss!(notice),
     );
@@ -278,13 +281,21 @@ class _NoticeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (Color? tint, IconData icon, Color iconColor) = switch (notice.kind) {
-      ChatNoticeKind.reply ||
-      ChatNoticeKind.notice =>
-        (AppColors.signal, Icons.error_outline_rounded, AppColors.danger),
-      ChatNoticeKind.connection =>
-        (AppColors.amber, Icons.cloud_off_rounded, AppColors.amber),
-      ChatNoticeKind.voice =>
-        (null, Icons.mic_off_rounded, AppColors.secondary),
+      ChatNoticeKind.reply || ChatNoticeKind.notice => (
+        AppColors.signal,
+        Icons.error_outline_rounded,
+        AppColors.danger,
+      ),
+      ChatNoticeKind.connection => (
+        AppColors.amber,
+        Icons.cloud_off_rounded,
+        AppColors.amber,
+      ),
+      ChatNoticeKind.voice => (
+        null,
+        Icons.mic_off_rounded,
+        AppColors.secondary,
+      ),
     };
     final base = tint == null
         ? AppColors.surfaceHigh.withValues(alpha: 0.96)

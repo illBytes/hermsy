@@ -83,9 +83,7 @@ RetryTarget? retryTarget(List<ChatMessage> messages, ChatMessage message) {
     return null;
   }
   return RetryTarget(
-    prompt: prompt.isEmpty
-        ? (user.hasImages ? 'Photo' : 'Voice note')
-        : prompt,
+    prompt: prompt.isEmpty ? (user.hasImages ? 'Photo' : 'Voice note') : prompt,
     removeFrom: removeFrom,
     fromVoice: user.isVoice,
     audioPath: user.audioPath,

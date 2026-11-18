@@ -38,8 +38,8 @@ double _shapeLevel(double linear) {
 /// each reading between them.
 class SoundLevelNormalizer {
   SoundLevelNormalizer({this.minSpan = 6, this.quiet = -2, this.loud = 10})
-      : _floor = quiet,
-        _ceiling = loud;
+    : _floor = quiet,
+      _ceiling = loud;
 
   /// iOS reports dBFS, which spans much more than Android's RMS dB.
   SoundLevelNormalizer.dbfs() : this(minSpan: 18, quiet: -50, loud: -20);
@@ -82,9 +82,9 @@ class VoiceService {
     AudioRecorder? recorder,
     AudioPlayer? player,
     SpeechToText? speech,
-  })  : _recorder = recorder ?? AudioRecorder(),
-        _player = player ?? AudioPlayer(),
-        _speech = speech ?? SpeechToText();
+  }) : _recorder = recorder ?? AudioRecorder(),
+       _player = player ?? AudioPlayer(),
+       _speech = speech ?? SpeechToText();
 
   final AudioRecorder _recorder;
   final AudioPlayer _player;
@@ -103,8 +103,9 @@ class VoiceService {
   Timer? _settle;
   // The dictation take whose stop arrived; see [stopDeviceListen].
   int _stopRequested = -1;
-  final _soundLevels =
-      Platform.isIOS ? SoundLevelNormalizer.dbfs() : SoundLevelNormalizer();
+  final _soundLevels = Platform.isIOS
+      ? SoundLevelNormalizer.dbfs()
+      : SoundLevelNormalizer();
 
   static const _amplitudeInterval = Duration(milliseconds: 40);
 
@@ -436,7 +437,9 @@ class VoiceService {
   void _watchAmplitude() {
     unawaited(_amplitude?.cancel());
     _level = 0;
-    _amplitude = _recorder.onAmplitudeChanged(_amplitudeInterval).listen(
+    _amplitude = _recorder
+        .onAmplitudeChanged(_amplitudeInterval)
+        .listen(
           (amplitude) => _emitLevel(levelFromDecibels(amplitude.current)),
           onError: (Object _) {},
         );

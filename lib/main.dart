@@ -38,9 +38,7 @@ import 'widgets/frank_orb.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-  ]);
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   // Light or dark follows the system, from the very first frame.
   AppColors.use(PlatformDispatcher.instance.platformBrightness);
@@ -320,7 +318,8 @@ class _FrankAppState extends State<FrankApp>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _coverForSwitcher(state != AppLifecycleState.resumed);
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
       // Coming back runs paused -> hidden -> inactive -> resumed: keep the
       // moment the app left, not the moment it passed through hidden again.
       _backgroundedAt ??= DateTime.now();
@@ -360,7 +359,8 @@ class _FrankAppState extends State<FrankApp>
   /// iOS has no FLAG_SECURE: cover the app while it is inactive so the app
   /// switcher snapshot shows only the canvas and a still orb.
   void _coverForSwitcher(bool away) {
-    final cover = away &&
+    final cover =
+        away &&
         _settings.hideInSwitcher &&
         defaultTargetPlatform == TargetPlatform.iOS;
     if (cover != _covered) {
@@ -474,7 +474,8 @@ class _FrankAppState extends State<FrankApp>
     if (existing != null) {
       return existing;
     }
-    final chat = widget.chatBuilder?.call(_config) ??
+    final chat =
+        widget.chatBuilder?.call(_config) ??
         ChatController(
           config: _config,
           client: HermesClient(
@@ -715,8 +716,8 @@ class _StageSwitcher extends StatelessWidget {
         reverseDuration: leavesInstantly
             ? Duration.zero
             : calm
-                ? AppMotion.short
-                : const Duration(milliseconds: 380),
+            ? AppMotion.short
+            : const Duration(milliseconds: 380),
         // One widget shape for both motion modes: toggling Reduce motion
         // swaps the transition in place instead of rebuilding the chat.
         transitionBuilder: (child, animation) =>

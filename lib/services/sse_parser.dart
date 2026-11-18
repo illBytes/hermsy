@@ -9,9 +9,7 @@ class SseEvent {
 
 class SseParser {
   static Stream<SseEvent> parse(Stream<List<int>> bytes) {
-    return parseText(
-      bytes.transform(const Utf8Decoder(allowMalformed: true)),
-    );
+    return parseText(bytes.transform(const Utf8Decoder(allowMalformed: true)));
   }
 
   static Stream<SseEvent> parseText(Stream<String> chunks) async* {

@@ -52,21 +52,22 @@ class ConversationSummary {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'updatedAt': updatedAt.toIso8601String(),
-        'preview': preview,
-        'remoteSessionId': remoteSessionId,
-        'remoteOnly': remoteOnly,
-        'pinned': pinned,
-        'titleCustom': titleCustom,
-      };
+    'id': id,
+    'title': title,
+    'updatedAt': updatedAt.toIso8601String(),
+    'preview': preview,
+    'remoteSessionId': remoteSessionId,
+    'remoteOnly': remoteOnly,
+    'pinned': pinned,
+    'titleCustom': titleCustom,
+  };
 
   factory ConversationSummary.fromJson(Map<String, dynamic> json) {
     return ConversationSummary(
       id: json['id'] as String,
       title: json['title'] as String? ?? 'Conversation',
-      updatedAt: DateTime.tryParse(json['updatedAt'] as String? ?? '') ??
+      updatedAt:
+          DateTime.tryParse(json['updatedAt'] as String? ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0),
       preview: json['preview'] as String? ?? '',
       remoteSessionId: json['remoteSessionId'] as String?,
@@ -110,18 +111,18 @@ class ConversationRecord {
       draftText.trim().isNotEmpty || draftImagePaths.isNotEmpty;
 
   ConversationSummary get summary => ConversationSummary(
-        id: id,
-        title: title,
-        updatedAt: updatedAt,
-        preview: conversationPreview(
-          messages,
-          draftText: draftText,
-          draftImagePaths: draftImagePaths,
-        ),
-        remoteSessionId: remoteSessionId,
-        pinned: pinned,
-        titleCustom: titleCustom,
-      );
+    id: id,
+    title: title,
+    updatedAt: updatedAt,
+    preview: conversationPreview(
+      messages,
+      draftText: draftText,
+      draftImagePaths: draftImagePaths,
+    ),
+    remoteSessionId: remoteSessionId,
+    pinned: pinned,
+    titleCustom: titleCustom,
+  );
 }
 
 class ConversationStore {
@@ -230,7 +231,8 @@ class ConversationStore {
       return ConversationRecord(
         id: decoded['id'] as String? ?? id,
         title: decoded['title'] as String? ?? titleFrom(messages),
-        updatedAt: DateTime.tryParse(decoded['updatedAt'] as String? ?? '') ??
+        updatedAt:
+            DateTime.tryParse(decoded['updatedAt'] as String? ?? '') ??
             DateTime.now(),
         messages: messages,
         remoteSessionId: decoded['remoteSessionId'] as String?,
@@ -259,9 +261,7 @@ class ConversationStore {
       'hermesTitle': record.hermesTitle,
       'draftText': record.draftText,
       'draftImagePaths': record.draftImagePaths,
-      'messages': [
-        for (final message in record.messages) message.toJson(),
-      ],
+      'messages': [for (final message in record.messages) message.toJson()],
     };
     await _writeText(_fileFor(record.id), jsonEncode(payload));
     final items = await list();
@@ -274,7 +274,8 @@ class ConversationStore {
     }
     items.removeWhere((item) => item.id == record.id);
     items.insert(0, record.summary.copyWith(pinned: pinned));
-    await _writeText(_indexFile, 
+    await _writeText(
+      _indexFile,
       jsonEncode([
         for (final item in arrangeConversations(items)) item.toJson(),
       ]),
@@ -302,7 +303,8 @@ class ConversationStore {
     if (items.every((item) => item.id != id)) {
       return;
     }
-    await _writeText(_indexFile, 
+    await _writeText(
+      _indexFile,
       jsonEncode([
         for (final item in arrangeConversations(items)) item.toJson(),
       ]),
@@ -318,7 +320,8 @@ class ConversationStore {
     if (items.every((item) => item.id != id)) {
       return;
     }
-    await _writeText(_indexFile, 
+    await _writeText(
+      _indexFile,
       jsonEncode([
         for (final item in arrangeConversations(items)) item.toJson(),
       ]),
@@ -333,7 +336,8 @@ class ConversationStore {
     }
     final items = await list();
     items.removeWhere((item) => item.id == id);
-    await _writeText(_indexFile, 
+    await _writeText(
+      _indexFile,
       jsonEncode([for (final item in items) item.toJson()]),
     );
   }
@@ -458,7 +462,8 @@ List<ConversationSummary> mergeHistory({
 
   final extra = <ConversationSummary>[];
   for (final item in remote) {
-    final remoteId = item.remoteSessionId ??
+    final remoteId =
+        item.remoteSessionId ??
         (item.id.startsWith('hermes_') && item.id.length > 7
             ? item.id.substring(7)
             : item.id);
@@ -472,16 +477,20 @@ List<ConversationSummary> mergeHistory({
   return arrangeConversations([...local, ...extra]);
 }
 
-List<ConversationSummary> arrangeConversations(List<ConversationSummary> items) {
+List<ConversationSummary> arrangeConversations(
+  List<ConversationSummary> items,
+) {
   int byDate(ConversationSummary a, ConversationSummary b) {
     return b.updatedAt.compareTo(a.updatedAt);
   }
 
   final pinned = items.where((item) => item.pinned).toList()..sort(byDate);
-  final phone = items.where((item) => !item.pinned && !item.isRemoteOnly).toList()
-    ..sort(byDate);
-  final server = items.where((item) => !item.pinned && item.isRemoteOnly).toList()
-    ..sort(byDate);
+  final phone =
+      items.where((item) => !item.pinned && !item.isRemoteOnly).toList()
+        ..sort(byDate);
+  final server =
+      items.where((item) => !item.pinned && item.isRemoteOnly).toList()
+        ..sort(byDate);
   return [...pinned, ...phone, ...server];
 }
 
@@ -502,8 +511,18 @@ String formatConversationWhen(DateTime time, {DateTime? now}) {
     return 'Yesterday · $timeLabel';
   }
   const months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
   final month = months[local.month - 1];
   if (local.year == clock.year) {

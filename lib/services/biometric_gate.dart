@@ -5,7 +5,7 @@ enum BiometricOffer { unavailable, face, fingerprint, generic }
 
 class BiometricGate {
   BiometricGate({LocalAuthentication? auth})
-      : _auth = auth ?? LocalAuthentication();
+    : _auth = auth ?? LocalAuthentication();
 
   final LocalAuthentication _auth;
 

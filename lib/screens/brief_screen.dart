@@ -643,9 +643,7 @@ class _Footer extends StatelessWidget {
           children: [
             TextButton.icon(
               onPressed: onCustomize,
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.secondary,
-              ),
+              style: TextButton.styleFrom(foregroundColor: AppColors.secondary),
               icon: const Icon(Icons.tune_rounded, size: 18),
               label: const Text('Customize'),
             ),

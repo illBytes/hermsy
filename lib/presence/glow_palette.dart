@@ -88,7 +88,9 @@ class GlowPalette {
   }
 
   static double _toLinear(double c) {
-    return c <= 0.04045 ? c / 12.92 : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
+    return c <= 0.04045
+        ? c / 12.92
+        : math.pow((c + 0.055) / 1.055, 2.4).toDouble();
   }
 
   static double _toGamma(double c) {
@@ -97,7 +99,9 @@ class GlowPalette {
   }
 
   static double _cbrt(double x) {
-    return x < 0 ? -math.pow(-x, 1 / 3).toDouble() : math.pow(x, 1 / 3).toDouble();
+    return x < 0
+        ? -math.pow(-x, 1 / 3).toDouble()
+        : math.pow(x, 1 / 3).toDouble();
   }
 
   static (double, double, double) _oklab(double r, double g, double b) {

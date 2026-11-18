@@ -153,7 +153,9 @@ class _SearchPill extends StatelessWidget {
                     child: Text(
                       matchLabel,
                       style: AppText.tabular.copyWith(
-                        color: hasMatches ? AppColors.secondary : AppColors.hint,
+                        color: hasMatches
+                            ? AppColors.secondary
+                            : AppColors.hint,
                       ),
                     ),
                   )

@@ -22,7 +22,11 @@ String? prettyModelName(String? raw) {
   if (slug.isEmpty) {
     return null;
   }
-  return slug.split('-').where((part) => part.isNotEmpty).map(_titlePart).join(' ');
+  return slug
+      .split('-')
+      .where((part) => part.isNotEmpty)
+      .map(_titlePart)
+      .join(' ');
 }
 
 String? agentNameFromSessionKey(String? key) {

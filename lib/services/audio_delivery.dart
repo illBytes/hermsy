@@ -60,7 +60,12 @@ List<AudioRef> extractAudioRefs(String text) {
   }
 
   for (final match in _dataUrl.allMatches(text)) {
-    add(AudioRef(raw: match.group(0)!, dataUrl: match.group(0)!.replaceAll(RegExp(r'\s'), '')));
+    add(
+      AudioRef(
+        raw: match.group(0)!,
+        dataUrl: match.group(0)!.replaceAll(RegExp(r'\s'), ''),
+      ),
+    );
   }
   for (final match in _httpAudio.allMatches(text)) {
     add(AudioRef(raw: match.group(0)!, httpUrl: match.group(0)));
@@ -167,10 +172,10 @@ String? audioCacheRelative(String path) {
     final ext = meta.contains('ogg')
         ? 'ogg'
         : meta.contains('wav')
-            ? 'wav'
-            : meta.contains('mp4') || meta.contains('m4a')
-                ? 'm4a'
-                : 'mp3';
+        ? 'wav'
+        : meta.contains('mp4') || meta.contains('m4a')
+        ? 'm4a'
+        : 'mp3';
     return (bytes: bytes, extension: ext);
   } catch (_) {
     return null;
@@ -271,7 +276,8 @@ String? spokenTextFromToolArgs(dynamic raw) {
     return null;
   }
   if (raw is Map) {
-    final text = raw['text'] ??
+    final text =
+        raw['text'] ??
         raw['input'] ??
         raw['content'] ??
         raw['speech'] ??

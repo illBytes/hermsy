@@ -234,8 +234,7 @@ class AppColors {
 
   /// How light is laid down: added onto the dark canvas, but on a light one
   /// adding does nothing visible, so there it goes over as a tint.
-  static BlendMode get glowBlend =>
-      isDark ? BlendMode.plus : BlendMode.srcOver;
+  static BlendMode get glowBlend => isDark ? BlendMode.plus : BlendMode.srcOver;
 
   /// A faint wash over whatever is behind: white on dark, black on light.
   /// [alpha] is the dark-mode opacity (0-255); light mode is a touch lighter
@@ -364,12 +363,7 @@ class _Spectrum {
         p.signal,
         const Color(0xFFC8436B),
       ]),
-      welcome = List.unmodifiable([
-        p.goldBright,
-        p.solar,
-        p.whiteHot,
-        p.gold,
-      ]),
+      welcome = List.unmodifiable([p.goldBright, p.solar, p.whiteHot, p.gold]),
       idle = List.unmodifiable(const [
         Color(0xFF52C9C0),
         Color(0xFF4A7BD6),

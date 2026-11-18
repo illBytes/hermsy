@@ -262,7 +262,7 @@ class _PadKeyState extends State<_PadKey> with SingleTickerProviderStateMixin {
 
 class _KeyPainter extends CustomPainter {
   _KeyPainter({required this.press, required this.filled})
-      : super(repaint: press);
+    : super(repaint: press);
 
   final Animation<double> press;
   final bool filled;
@@ -444,11 +444,17 @@ class _PinDotState extends State<_PinDot> with TickerProviderStateMixin {
 
   static final _pop = TweenSequence<double>([
     TweenSequenceItem(
-      tween: Tween(begin: 0.6, end: 1.15).chain(CurveTween(curve: Curves.easeOut)),
+      tween: Tween(
+        begin: 0.6,
+        end: 1.15,
+      ).chain(CurveTween(curve: Curves.easeOut)),
       weight: 45,
     ),
     TweenSequenceItem(
-      tween: Tween(begin: 1.15, end: 1.0).chain(CurveTween(curve: Curves.easeInOut)),
+      tween: Tween(
+        begin: 1.15,
+        end: 1.0,
+      ).chain(CurveTween(curve: Curves.easeInOut)),
       weight: 55,
     ),
   ]);
@@ -518,7 +524,9 @@ class _PinDotState extends State<_PinDot> with TickerProviderStateMixin {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
-                color: widget.strong ? AppColors.strokeStrong : AppColors.hairline,
+                color: widget.strong
+                    ? AppColors.strokeStrong
+                    : AppColors.hairline,
                 width: 1.5,
               ),
             ),
@@ -596,12 +604,7 @@ class PinShake extends StatelessWidget {
 /// The line under the PIN dots: a message and an optional quieter detail.
 /// It reserves its height up front so nothing above it moves when it shows.
 class PinMessage extends StatelessWidget {
-  const PinMessage({
-    super.key,
-    this.text,
-    this.detail,
-    this.lines = 2,
-  });
+  const PinMessage({super.key, this.text, this.detail, this.lines = 2});
 
   final String? text;
   final String? detail;
@@ -655,10 +658,18 @@ class PinMessage extends StatelessWidget {
                   key: ValueKey(message),
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(message, style: _textStyle, textAlign: TextAlign.center),
+                    Text(
+                      message,
+                      style: _textStyle,
+                      textAlign: TextAlign.center,
+                    ),
                     if (detail != null) ...[
                       const SizedBox(height: 2),
-                      Text(detail!, style: _detailStyle, textAlign: TextAlign.center),
+                      Text(
+                        detail!,
+                        style: _detailStyle,
+                        textAlign: TextAlign.center,
+                      ),
                     ],
                   ],
                 ),

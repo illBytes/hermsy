@@ -174,7 +174,10 @@ class _CopyAction extends StatelessWidget {
                   return FadeTransition(
                     opacity: animation,
                     child: ScaleTransition(
-                      scale: Tween<double>(begin: 0.85, end: 1).animate(animation),
+                      scale: Tween<double>(
+                        begin: 0.85,
+                        end: 1,
+                      ).animate(animation),
                       child: child,
                     ),
                   );
@@ -192,7 +195,9 @@ class _CopyAction extends StatelessWidget {
                           const SizedBox(width: 6),
                           Text(
                             'Copied',
-                            style: AppText.caption.copyWith(color: AppColors.ion),
+                            style: AppText.caption.copyWith(
+                              color: AppColors.ion,
+                            ),
                           ),
                         ],
                       )

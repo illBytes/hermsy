@@ -31,10 +31,14 @@ class FrankDialog extends StatelessWidget {
       contentPadding: const EdgeInsets.fromLTRB(24, 10, 24, 4),
       actionsPadding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
       title: Text(title, style: AppText.headline.copyWith(fontSize: 18)),
-      content: content ??
+      content:
+          content ??
           (message == null
               ? null
-              : Text(message!, style: AppText.bodySmall.copyWith(fontSize: 15))),
+              : Text(
+                  message!,
+                  style: AppText.bodySmall.copyWith(fontSize: 15),
+                )),
       actions: actions,
     );
   }

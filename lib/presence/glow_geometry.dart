@@ -18,8 +18,7 @@ class GlowGeometry {
   double get _hx => size.width / 2;
   double get _hy => size.height / 2;
   double get _r => math.max(0.0, math.min(radius, math.min(_hx, _hy)));
-  double get _halfPerimeter =>
-      2 * (_hx - _r) + 2 * (_hy - _r) + math.pi * _r;
+  double get _halfPerimeter => 2 * (_hx - _r) + 2 * (_hy - _r) + math.pi * _r;
 
   /// Loop position of the rim point nearest [point] (logical, canvas space).
   double loopOf(Offset point) {
@@ -132,7 +131,9 @@ class GlowBandCache {
   static Path _build(GlowGeometry geometry, double depth) {
     final rect = Offset.zero & geometry.size;
     final outer = Path()
-      ..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(geometry.radius)));
+      ..addRRect(
+        RRect.fromRectAndRadius(rect, Radius.circular(geometry.radius)),
+      );
     final innerRect = rect.deflate(depth);
     if (innerRect.isEmpty) {
       return outer;

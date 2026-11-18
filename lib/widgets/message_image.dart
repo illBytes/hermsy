@@ -197,7 +197,8 @@ class _MessageImage extends StatelessWidget {
   }
 
   Widget _image(BuildContext context) {
-    final cacheWidth = (decodeWidth * MediaQuery.devicePixelRatioOf(context)).round();
+    final cacheWidth = (decodeWidth * MediaQuery.devicePixelRatioOf(context))
+        .round();
     final fit = fill ? BoxFit.cover : BoxFit.contain;
     if (item.hasFile) {
       final file = File(item.local!);

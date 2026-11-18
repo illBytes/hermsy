@@ -56,7 +56,9 @@ class TypingIndicator extends StatelessWidget {
                 size: 20,
                 live: true,
                 intense: true,
-                mood: tool == null ? AssistantMood.thinking : AssistantMood.tool,
+                mood: tool == null
+                    ? AssistantMood.thinking
+                    : AssistantMood.tool,
               ),
               const SizedBox(width: _labelInset - 20),
               Flexible(
@@ -77,9 +79,7 @@ class TypingIndicator extends StatelessWidget {
             padding: const EdgeInsets.only(left: _labelInset, top: 6),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final step in steps) ToolTrailLine(label: step),
-              ],
+              children: [for (final step in steps) ToolTrailLine(label: step)],
             ),
           ),
         if (tool != null)

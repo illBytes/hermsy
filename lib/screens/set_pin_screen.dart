@@ -50,14 +50,15 @@ class _SetPinScreenState extends State<SetPinScreen>
   bool _forward = true;
   String? _error;
 
-  late final AnimationController _shake = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 420),
-  )..addStatusListener((status) {
-      if (status == AnimationStatus.completed) {
-        _startOver();
-      }
-    });
+  late final AnimationController _shake =
+      AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 420),
+      )..addStatusListener((status) {
+        if (status == AnimationStatus.completed) {
+          _startOver();
+        }
+      });
 
   int get _step => _confirming ? 2 : 1;
 
@@ -93,7 +94,9 @@ class _SetPinScreenState extends State<SetPinScreen>
               return Column(
                 children: [
                   SizedBox(
-                    height: widget.onCancel == null ? AppSpace.x4 : AppSpace.x14,
+                    height: widget.onCancel == null
+                        ? AppSpace.x4
+                        : AppSpace.x14,
                     child: widget.onCancel == null
                         ? null
                         : Align(
@@ -124,18 +127,24 @@ class _SetPinScreenState extends State<SetPinScreen>
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 FrankOrb(size: compact ? 52 : 64),
-                                SizedBox(height: compact ? AppSpace.x4 : AppSpace.x6),
+                                SizedBox(
+                                  height: compact ? AppSpace.x4 : AppSpace.x6,
+                                ),
                                 _StepHeader(
                                   step: _step,
                                   forward: _forward,
                                   reduced: reduced,
-                                  title: _confirming ? 'Confirm your PIN' : widget.title,
+                                  title: _confirming
+                                      ? 'Confirm your PIN'
+                                      : widget.title,
                                   subtitle: _confirming
                                       ? 'Enter the same PIN again'
                                       : 'Choose a ${SetPinScreen.minLength}–'
-                                          '${SetPinScreen.maxLength} digit PIN',
+                                            '${SetPinScreen.maxLength} digit PIN',
                                 ),
-                                SizedBox(height: compact ? AppSpace.x6 : AppSpace.x8),
+                                SizedBox(
+                                  height: compact ? AppSpace.x6 : AppSpace.x8,
+                                ),
                                 PinShake(
                                   animation: _shake,
                                   enabled: !reduced,
@@ -172,7 +181,10 @@ class _SetPinScreenState extends State<SetPinScreen>
                           ? SizedBox(
                               key: ValueKey(cta),
                               width: PinPad.size.width,
-                              child: GoldButton(label: cta, onPressed: _continue),
+                              child: GoldButton(
+                                label: cta,
+                                onPressed: _continue,
+                              ),
                             )
                           : const SizedBox.shrink(key: ValueKey('none')),
                     ),

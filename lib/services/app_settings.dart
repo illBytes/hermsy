@@ -65,8 +65,10 @@ class AppSettings extends ChangeNotifier {
 
   static const defaultWidgetSections = {'today', 'due', 'coming_up'};
 
-  List<String> get briefShown =>
-      [for (final id in briefOrder) if (!briefHidden.contains(id)) id];
+  List<String> get briefShown => [
+    for (final id in briefOrder)
+      if (!briefHidden.contains(id)) id,
+  ];
 
   /// When the cloud voice fails (no connection, no credit), finish the call
   /// in Kokoro's voice instead of going quiet.
@@ -134,11 +136,12 @@ class AppSettings extends ChangeNotifier {
       autoLockAfter = Duration(seconds: seconds);
     }
     presence = presenceFrom(_preferences!.getString(presenceKey));
-    glowIntensity = glowIntensityFrom(_preferences!.getString(glowIntensityKey));
+    glowIntensity = glowIntensityFrom(
+      _preferences!.getString(glowIntensityKey),
+    );
     reduceMotion = _preferences!.getBool(reduceMotionKey) ?? false;
     hideInSwitcher = _preferences!.getBool(hideInSwitcherKey) ?? false;
-    voiceModelsWifiOnly =
-        _preferences!.getBool(voiceModelsWifiOnlyKey) ?? true;
+    voiceModelsWifiOnly = _preferences!.getBool(voiceModelsWifiOnlyKey) ?? true;
     callVoice = _preferences!.getInt(callVoiceKey) ?? 3;
     callSpeed = _preferences!.getDouble(callSpeedKey) ?? 1.0;
     callPause = _preferences!.getDouble(callPauseKey) ?? 1.0;

@@ -545,7 +545,8 @@ class PresenceEngine extends ChangeNotifier {
     }
     if (next == AssistantMood.error) {
       _pendingExit = null;
-      final soft = previous == AssistantMood.listening ||
+      final soft =
+          previous == AssistantMood.listening ||
           previous == AssistantMood.transcribing;
       _startError(soft ? 0.6 : 1);
       _lastEvent = PresenceEvent.error;
@@ -885,7 +886,8 @@ class PresenceEngine extends ChangeNotifier {
     _amp += (level - _amp) * (1 - math.exp(-dt / tau));
     _slowAmp += (level - _slowAmp) * (1 - math.exp(-dt / 0.4));
 
-    final ripples = mood == AssistantMood.listening &&
+    final ripples =
+        mood == AssistantMood.listening &&
         _drawStyle == PresenceStyle.aura &&
         !reduceMotion;
     if (ripples && level - _slowAmp > 0.18 && _t - _lastRipple >= 0.14) {
@@ -908,9 +910,7 @@ class PresenceEngine extends ChangeNotifier {
       _pump = math.max(_pump, 0.35 + 0.45 * _vnoise(_t * 3.1 + 17));
     }
     _pump *= math.exp(-dt / 0.25);
-    _env = mood == AssistantMood.speaking
-        ? 0.35 + 0.65 * _vnoise(_t * 4.3)
-        : 0;
+    _env = mood == AssistantMood.speaking ? 0.35 + 0.65 * _vnoise(_t * 4.3) : 0;
   }
 
   /// Fill [_look] with the targets for [mood] drawn in [style].
@@ -991,7 +991,10 @@ class PresenceEngine extends ChangeNotifier {
     _overlayTimelines(look);
     _applyStyle(look, mood, style);
     if (reduceMotion) {
-      look.intensity = math.min(look.intensity, _errorStart != null ? 0.5 : 0.85);
+      look.intensity = math.min(
+        look.intensity,
+        _errorStart != null ? 0.5 : 0.85,
+      );
     }
     if (look.intensity > 0) {
       _drainDepth = look.depth;
@@ -1174,7 +1177,8 @@ class PresenceEngine extends ChangeNotifier {
     final biasPeak = 1 + 0.6 * _bias.value.abs() * _bias.value.abs();
     final cometPeak = 1 + 0.6 * f.cometOnly;
     final rippleMax = math.max(_ripples[1], _ripples[3]);
-    final thick = f.depth * biasPeak * 1.4 * (1 + 0.8 * f.amp) * cometPeak +
+    final thick =
+        f.depth * biasPeak * 1.4 * (1 + 0.8 * f.amp) * cometPeak +
         rippleMax * f.depth;
     final reach = math.max(12.0, thick * 3.4);
     if (_lit < 0.002 || dt <= 0) {
@@ -1312,8 +1316,8 @@ class _Look {
 /// A critically damped spring, stepped exactly so any frame time is stable.
 class _Spring {
   _Spring(this.omega, {double value = 0, this.epsilon = 0.001})
-      : value = value,
-        target = value;
+    : value = value,
+      target = value;
 
   final double omega;
   final double epsilon;
@@ -1399,11 +1403,7 @@ class _Silent implements ValueListenable<double> {
 /// Makes the app's [PresenceEngine] reachable from any widget. It does not
 /// rebuild dependents when the engine ticks.
 class PresenceScope extends InheritedWidget {
-  const PresenceScope({
-    super.key,
-    required this.engine,
-    required super.child,
-  });
+  const PresenceScope({super.key, required this.engine, required super.child});
 
   final PresenceEngine engine;
 
