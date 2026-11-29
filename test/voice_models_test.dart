@@ -221,6 +221,40 @@ void main() {
     expect(store.allReady, isFalse);
   });
 
+  test('a file that changed on its server fails at once, saying so', () async {
+    // A repacked release asset: same name, another size.
+    final store = storeWith(
+      FakeModelServer(
+        override: {
+          'kokoro.tar.bz2': [...ttsArchive, 0],
+        },
+      ),
+    );
+    await store.downloadAll(wifiOnly: false);
+
+    final tts = store.progressOf(testModels[2]);
+    expect(tts.state, ModelState.failed);
+    expect(tts.error, contains('changed on its server'));
+    expect(await File('${dir.path}/kokoro.tar.bz2.part').exists(), isFalse);
+    expect(store.progressOf(testModels[1]).state, ModelState.ready);
+  });
+
+  test('a part file as long as the changed file says so too', () async {
+    // What a phone kept from a download that "stopped early" because the
+    // file on the server had become shorter than the pinned size.
+    final shorter = sttBytes.sublist(0, sttBytes.length - 5);
+    await Directory('${dir.path}/stt').create(recursive: true);
+    await File('${dir.path}/stt/encoder.onnx.part').writeAsBytes(shorter);
+    final server = FakeModelServer(override: {'encoder.onnx': shorter});
+    final store = storeWith(server);
+    await store.downloadAll(wifiOnly: false);
+
+    expect(server.ranges, contains('bytes=${shorter.length}-'));
+    final stt = store.progressOf(testModels[1]);
+    expect(stt.state, ModelState.failed);
+    expect(stt.error, contains('changed on its server'));
+  });
+
   test('waits for Wi-Fi when told to', () async {
     final server = FakeModelServer();
     final store = storeWith(server, onWifi: false);
@@ -361,6 +395,24 @@ void main() {
         expect(file.url, startsWith('https://'));
       }
     }
+    // Only sources that never change under a pin: our mirror release, or a
+    // Hugging Face commit. Never sherpa-onnx's own releases, which get
+    // repacked (docs/voice-models.md).
+    for (final file in [...voiceModels, kokoroFull].expand((m) => m.files)) {
+      expect(
+        file.url,
+        anyOf(
+          startsWith(
+            'https://github.com/illBytes/hermsy/releases/download/voice-models-',
+          ),
+          matches(
+            RegExp(
+              r'^https://huggingface\.co/[^/]+/[^/]+/resolve/[0-9a-f]{40}/',
+            ),
+          ),
+        ),
+      );
+    }
     final total = voiceModels.fold(0, (sum, m) => sum + m.downloadBytes);
     expect(formatBytes(total), '794 MB');
     expect(kokoroFull.files.single.sha256, matches(RegExp(r'^[0-9a-f]{64}$')));
@@ -424,5 +476,34 @@ void main() {
     expect(store.isReady(testFull), isTrue);
     expect(store.allReady, isFalse, reason: 'only the one asked for');
     expect(find.textContaining('tap to remove'), findsOneWidget);
+  });
+
+  testWidgets('a failed optional model says why on its row', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = AppSettings(
+      preferences: await SharedPreferences.getInstance(),
+    );
+    await settings.load();
+    final store = storeWith(
+      FakeModelServer(
+        override: {
+          'full.tar.bz2': [...fullArchive, 0],
+        },
+      ),
+    );
+    await tester.runAsync(() async {
+      await store.load();
+      await store.download(testFull, wifiOnly: false);
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: VoiceModelsScreen(store: store, settings: settings),
+      ),
+    );
+    await tester.scrollUntilVisible(find.text('TTS full'), 200);
+    expect(find.text('Failed'), findsOneWidget);
+    expect(find.textContaining('changed on its server'), findsOneWidget);
   });
 }

@@ -6,6 +6,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../config/app_config.dart';
 import '../config/app_version.dart';
+import '../config/third_party_licenses.dart';
 import '../presence/presence_engine.dart';
 import '../services/app_settings.dart';
 import '../services/connection_store.dart';
@@ -450,6 +451,21 @@ class SettingsScreen extends StatelessWidget {
             title: 'Agent',
             trailing: _Value(agent),
           ),
+        Builder(
+          builder: (context) => FrankTile(
+            icon: Icons.description_outlined,
+            title: 'Open-source licences',
+            onTap: () => showLicensePage(
+              context: context,
+              applicationName: 'Hermsy',
+              applicationVersion: appVersion,
+              applicationLegalese:
+                  'Hermsy is MIT licensed. It includes espeak-ng, licensed '
+                  'under the GPL version 3 or later; its source is at '
+                  '$thirdPartySourceUrl',
+            ),
+          ),
+        ),
       ],
     );
   }

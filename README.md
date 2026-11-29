@@ -85,6 +85,7 @@ Both start with no server. Connect a fresh install with the QR code from `hermes
 | | |
 |---|---|
 | `tool/build_play.sh` | The signed Play bundle, refusing one with `.env` inside or the wrong signer. Publishing steps: [store/README.md](store/README.md). |
+| `tool/mirror_voice_models.sh` | Builds and publishes a voice models mirror release (models unmodified, with licences and GPL source). See [docs/voice-models.md](docs/voice-models.md). |
 | `tool/voice_models_to_phone.py` | Puts the voice models on a phone over USB (`--app <id>` for Hermsy Dev, `--shared` for any build), so nobody downloads 1.5 GB twice. |
 | `SHOTS_DIR=… flutter test tool/shots/shots_test.dart` | Design screenshots of the real app, with a scripted Hermes. |
 | `SHOTS_DIR=store/screenshots/dark flutter test tool/shots/store_shots_test.dart` | The Play screenshots and feature graphic, with made-up content (`SHOTS_THEME=light` for the light set). |
@@ -148,10 +149,12 @@ lib/
 server/        the Hermsy plugin and the push service
 store/         Play listing, policy, data safety, screenshots, graphics
 tool/          build, export, screenshots, voice models
-docs/          setting up Hermsy for anyone
+docs/          setting up Hermsy for anyone; where voice models come from
 site/          hermsy.illbytes.com (built by site/build.py, published by .github/workflows/pages.yml)
 ```
 
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+The Android app includes [espeak-ng](https://github.com/espeak-ng/espeak-ng) (GPL-3.0-or-later) through sherpa-onnx, and downloads models under Apache 2.0, MIT and GPL-3.0. Their licences are in the app (Settings › About › Open-source licences), and the source is in the [voice models release](https://github.com/illBytes/hermsy/releases/tag/voice-models-v1). See [docs/voice-models.md](docs/voice-models.md).

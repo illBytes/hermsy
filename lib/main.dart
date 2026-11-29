@@ -27,6 +27,7 @@ import 'services/delivery_inbox.dart';
 import 'services/display_corners.dart';
 import 'services/frank_haptics.dart';
 import 'services/hermes_client.dart';
+import 'config/third_party_licenses.dart';
 import 'services/pin_vault.dart';
 import 'services/push_service.dart';
 import 'services/voice_models.dart';
@@ -38,6 +39,7 @@ import 'widgets/frank_orb.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerThirdPartyLicenses();
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   // Light or dark follows the system, from the very first frame.

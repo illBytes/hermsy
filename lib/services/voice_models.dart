@@ -64,11 +64,16 @@ class VoiceModel {
 const _parakeetRepo =
     'https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8/resolve/1ab9323565ddb038682214b292f588070a538ce2';
 const _parakeetFolder = 'sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8';
-const _releases = 'https://github.com/k2-fsa/sherpa-onnx/releases/download';
+
+/// Our own copy of sherpa-onnx's release assets, unchanged: a release that
+/// is never edited, so the pins below always match. docs/voice-models.md
+/// says how to make a new one (tool/mirror_voice_models.sh).
+const _mirror =
+    'https://github.com/illBytes/hermsy/releases/download/voice-models-v1';
 
 /// The three models voice mode runs on the phone. Sizes and SHA-256 sums
-/// are pinned: Parakeet to a fixed Hugging Face commit, the others to the
-/// sherpa-onnx release assets (checked 2026-10-24).
+/// are pinned: Parakeet to a fixed Hugging Face commit, the others to our
+/// mirror of the sherpa-onnx release assets (voice-models-v1).
 const voiceModels = <VoiceModel>[
   VoiceModel(
     id: 'vad',
@@ -78,7 +83,7 @@ const voiceModels = <VoiceModel>[
     diskBytes: 643854,
     files: [
       ModelFile(
-        url: '$_releases/asr-models/silero_vad.onnx',
+        url: '$_mirror/silero_vad.onnx',
         path: 'silero-vad/silero_vad.onnx',
         size: 643854,
         sha256:
@@ -130,7 +135,7 @@ const voiceModels = <VoiceModel>[
     name: 'Kokoro 82M',
     role: 'Speaks Hermsy\'s replies',
     folder: 'kokoro-int8-multi-lang-v1_0',
-    diskBytes: 189882497,
+    diskBytes: 189881734,
     unpacked: [
       'model.int8.onnx',
       'voices.bin',
@@ -141,11 +146,11 @@ const voiceModels = <VoiceModel>[
     // 417 entries (voices, lexicons, espeak-ng data): one archive.
     files: [
       ModelFile(
-        url: '$_releases/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2',
+        url: '$_mirror/kokoro-int8-multi-lang-v1_0.tar.bz2',
         path: 'kokoro-int8-multi-lang-v1_0.tar.bz2',
-        size: 132303094,
+        size: 132353410,
         sha256:
-            '4c3052abaa60943a341f193888cf6abd68787dae6ab8ae5c925a706caa247e4e',
+            '72c347230107ef8a31098ec4d468a605244beef5f1ed00db97efa13518800653',
         archive: true,
       ),
     ],
@@ -169,11 +174,11 @@ const kokoroFull = VoiceModel(
   ],
   files: [
     ModelFile(
-      url: '$_releases/tts-models/kokoro-multi-lang-v1_0.tar.bz2',
+      url: '$_mirror/kokoro-multi-lang-v1_0.tar.bz2',
       path: 'kokoro-multi-lang-v1_0.tar.bz2',
-      size: 349906910,
+      size: 349886476,
       sha256:
-          'c5f7e2d2caf082bc1d20fb70334a61d99d20b484500aad32e7cf84c128ea3298',
+          '60703707bc05ccd48d60e1eb723f38b07d6e474795a0b6a588d7220400e0f7a4',
       archive: true,
     ),
   ],
@@ -189,6 +194,19 @@ class ModelProgress {
   /// Bytes on the phone so far, partial files included.
   final int received;
   final String? error;
+}
+
+/// The server has a different file than the one this build pinned, as when
+/// a release asset is repacked; only an app update can fix that.
+class ModelChanged implements Exception {
+  const ModelChanged(this.file);
+
+  final ModelFile file;
+
+  @override
+  String toString() =>
+      '${file.path.split('/').last} has changed on its server, so Hermsy '
+      'cannot check it. Update Hermsy to download it.';
 }
 
 /// Why downloads stopped without failing.
@@ -544,8 +562,18 @@ class VoiceModelStore extends ChangeNotifier {
       if (response.statusCode == 200) {
         // The server ignored the range: start over.
         have = 0;
+      } else if (response.statusCode == 416) {
+        // Nothing past what is here: the file is smaller than pinned.
+        throw ModelChanged(file);
       } else if (response.statusCode != 206) {
         throw HttpException('HTTP ${response.statusCode} for ${file.url}');
+      }
+      // A size other than the pinned one is a different file, which would
+      // only fail its checksum once it is all here.
+      final length = response.contentLength;
+      if (length != null && length != file.size - have) {
+        await response.stream.listen(null).cancel();
+        throw ModelChanged(file);
       }
       final sink = part.openWrite(
         mode: have == 0 ? FileMode.writeOnly : FileMode.writeOnlyAppend,

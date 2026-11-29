@@ -376,7 +376,15 @@ class _ModelTile extends StatelessWidget {
       title: model.name,
       onTap: onTap,
       // The size sits on the right until there is progress to show there.
-      subtitle: [model.role, if (state != size) size, ?action].join(' · '),
+      // Optional models have no summary card to say why one failed.
+      subtitle: [
+        if (onTap != null && progress.state == ModelState.failed)
+          progress.error ?? model.role
+        else
+          model.role,
+        if (state != size) size,
+        ?action,
+      ].join(' · '),
       trailing: Text(
         state,
         style: AppText.tabular.copyWith(fontSize: 14, color: color),
